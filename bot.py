@@ -9938,6 +9938,9 @@ async def queue_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
 #  🤝 ПАРТНЁРЫ
 # ═══════════════════════════════════════════════════════════════
 
+# Restore only after a new compensation offer and its disclosure are approved.
+_AIRHELP_ENABLED = False
+
 _PARTNERS_KB = ReplyKeyboardMarkup(
     [
         ["✈️ Авиабилеты Aviasales"],
@@ -9947,7 +9950,7 @@ _PARTNERS_KB = ReplyKeyboardMarkup(
         ["🧭 Экскурсии Tripster"],
         ["🚢 Круизы Круиз.онлайн"],
         ["🚖 Трансферы Kiwitaxi"],
-        ["🆘 Компенсации AirHelp"],
+        *([["🆘 Компенсации AirHelp"]] if _AIRHELP_ENABLED else []),
         ["🇬🇧 Школа английского Skyeng"],
         [SHOP_BTN],
         ["◀️ Назад", HOME_BTN],
@@ -9960,6 +9963,7 @@ _PARTNERS_NAV_KB = ReplyKeyboardMarkup(
     resize_keyboard=True,
 )
 
+# TODO: отдельно проверить реферальную ссылку Skyeng без ERID и рекламную маркировку.
 _SKYENG_TEXT = (
     "🇬🇧 *Skyeng — онлайн школа английского языка*\n\n"
     "Skyeng — одна из крупнейших онлайн школ английского языка в России. "
@@ -10012,6 +10016,7 @@ _OSTROVOK_TEXT = (
     "🇷🇺 Работает с российскими картами\n"
     "💬 Русскоязычная поддержка\n"
     "💰 Часто цены ниже, чем у зарубежных аналогов"
+    "\n\nРеклама. ООО «Бронирование гостиниц». ИНН 7703389880"
 )
 
 _YANDEX_TRAVEL_TEXT = (
@@ -10027,6 +10032,7 @@ _YANDEX_TRAVEL_TEXT = (
     "🇷🇺 Полная поддержка российских карт\n"
     "🎁 Кэшбэк баллами Плюса\n"
     "📱 Удобное приложение и единый аккаунт"
+    "\n\nРеклама. ООО «Яндекс Вертикали». ИНН 7736207543"
 )
 
 _AIRALO_TEXT = (
@@ -10044,6 +10050,7 @@ _AIRALO_TEXT = (
     "⚡ Подключение до вылета — интернет уже по прилёту\n"
     "💳 Оплата зарубежной картой или Apple/Google Pay\n\n"
     "⚠️ Нужен телефон с поддержкой eSIM"
+    "\n\nРеклама. Airgsm Pte Ltd. ИНН 201836421Z"
 )
 
 _YESIM_TEXT = (
@@ -10060,6 +10067,7 @@ _YESIM_TEXT = (
     "📞 Местный номер для звонков и регистраций\n"
     "🌍 Один тариф на несколько стран\n\n"
     "⚠️ Нужен телефон с поддержкой eSIM"
+    "\n\nРеклама. Genesis Group AG. ИНН CHE-135.623.633 MWST"
 )
 
 _MOBIMATTER_TEXT = (
@@ -10097,6 +10105,7 @@ _AVIASALES_TEXT = (
     "💰 Экономия до 30% на билетах\n"
     "📅 Гибкие даты — найдёшь лучшую цену в месяце\n"
     "🌍 Покрытие 200+ стран мира"
+    "\n\nРеклама. Go Travel Un Limited. ИНН 9909520797"
 )
 
 _CHEREHAPA_TEXT = (
@@ -10113,6 +10122,7 @@ _CHEREHAPA_TEXT = (
     "🏥 Покрытие COVID-19 и экстренной помощи\n"
     "📄 Принимается всеми консульствами\n"
     "💰 Сравнение цен — найдёшь дешевле, чем у страховой напрямую"
+    "\n\nРеклама. ООО «Лаборатория Страхования Черехапа». ИНН 7731337242"
 )
 
 _TRIPSTER_TEXT = (
@@ -10129,6 +10139,7 @@ _TRIPSTER_TEXT = (
     "🗣 Гиды на русском языке\n"
     "🏛 Узнаешь то, чего нет в путеводителях\n"
     "💰 Цены ниже, чем у туроператоров на месте"
+    "\n\nРеклама. TRIPSGO PORTAL L.L.C. ИНН 9909760608"
 )
 
 _KRUIZ_ONLINE_TEXT = (
@@ -10145,6 +10156,7 @@ _KRUIZ_ONLINE_TEXT = (
     "🛳 Сравнение цен крупнейших круизных линий\n"
     "🇷🇺 Поддержка на русском и помощь с визами\n"
     "💰 Спецпредложения и раннее бронирование"
+    "\n\nРеклама. ООО «Круиз.онлайн». ИНН 6315008371"
 )
 
 _KIWITAXI_TEXT = (
@@ -10161,6 +10173,7 @@ _KIWITAXI_TEXT = (
     "💳 Оплата российскими картами\n"
     "🚗 Не торгуешься с местными таксистами\n"
     "👨‍👩‍👧 Большие авто для семьи и багажа"
+    "\n\nРеклама. IT Travel LP. ИНН SL024264"
 )
 
 _AIRHELP_TEXT = (
@@ -10250,7 +10263,7 @@ async def partners_menu_handler(update: Update, context: ContextTypes.DEFAULT_TY
         inline_kb = InlineKeyboardMarkup([[
             InlineKeyboardButton(
                 "🏨 Перейти на Островок",
-                url="https://ostrovok.tpo.mx/AWzXT1nl",
+                url="https://ostrovok.tpo.mx/5B08penK?erid=2VtzqvoBC4X",
             )
         ]])
         await _send_partner(update, _OSTROVOK_TEXT, inline_kb)
@@ -10260,7 +10273,7 @@ async def partners_menu_handler(update: Update, context: ContextTypes.DEFAULT_TY
         inline_kb = InlineKeyboardMarkup([[
             InlineKeyboardButton(
                 "🏨 Перейти на Яндекс.Путешествия",
-                url="https://yandex.tpo.mx/O3BDe6cM",
+                url="https://yandex.tpo.mx/hii5NrSg?erid=2VtzqvkDDVq",
             )
         ]])
         await _send_partner(update, _YANDEX_TRAVEL_TEXT, inline_kb)
@@ -10270,7 +10283,7 @@ async def partners_menu_handler(update: Update, context: ContextTypes.DEFAULT_TY
         inline_kb = InlineKeyboardMarkup([[
             InlineKeyboardButton(
                 "📱 Купить eSIM на Airalo",
-                url="https://airalo.tpo.mx/YtTdNPSd",
+                url="https://airalo.tpo.mx/EKWKWXew?erid=2Vtzquyjb3V",
             )
         ]])
         await _send_partner(update, _AIRALO_TEXT, inline_kb)
@@ -10280,7 +10293,7 @@ async def partners_menu_handler(update: Update, context: ContextTypes.DEFAULT_TY
         inline_kb = InlineKeyboardMarkup([[
             InlineKeyboardButton(
                 "📱 Купить eSIM на Yesim",
-                url="https://yesim.tpo.mx/PvssJqb7",
+                url="https://yesim.tpo.mx/szdh9j5t?erid=2VtzquuHdCT",
             )
         ]])
         await _send_partner(update, _YESIM_TEXT, inline_kb)
@@ -10309,7 +10322,7 @@ async def partners_menu_handler(update: Update, context: ContextTypes.DEFAULT_TY
         inline_kb = InlineKeyboardMarkup([[
             InlineKeyboardButton(
                 "✈️ Найти билеты на Aviasales",
-                url="https://aviasales.tpo.mx/JwJuaOjB",
+                url="https://aviasales.tpo.mx/wTdit1kz?erid=2VtzqvG3T9H",
             )
         ]])
         await _send_partner(update, _AVIASALES_TEXT, inline_kb)
@@ -10318,7 +10331,7 @@ async def partners_menu_handler(update: Update, context: ContextTypes.DEFAULT_TY
         inline_kb = InlineKeyboardMarkup([[
             InlineKeyboardButton(
                 "🛡 Оформить страховку",
-                url="https://cherehapa.tpo.mx/mleWBEwZ",
+                url="https://cherehapa.tpo.mx/ZCrxozGJ?erid=2VtzqvLVQzK",
             )
         ]])
         await _send_partner(update, _CHEREHAPA_TEXT, inline_kb)
@@ -10327,7 +10340,7 @@ async def partners_menu_handler(update: Update, context: ContextTypes.DEFAULT_TY
         inline_kb = InlineKeyboardMarkup([[
             InlineKeyboardButton(
                 "🧭 Найти экскурсию на Tripster",
-                url="https://tripster.tpo.mx/2Bviy2vb",
+                url="https://tripster.tpo.mx/nHIiK9Mc?erid=2VtzqvMyQGf",
             )
         ]])
         await _send_partner(update, _TRIPSTER_TEXT, inline_kb)
@@ -10336,7 +10349,7 @@ async def partners_menu_handler(update: Update, context: ContextTypes.DEFAULT_TY
         inline_kb = InlineKeyboardMarkup([[
             InlineKeyboardButton(
                 "🚢 Подобрать круиз",
-                url="https://kruiz-online.tpo.mx/8LRnfhfo",
+                url="https://kruiz-online.tpo.mx/cvDu5mj4?erid=2VtzqvijEDV",
             )
         ]])
         await _send_partner(update, _KRUIZ_ONLINE_TEXT, inline_kb)
@@ -10345,12 +10358,12 @@ async def partners_menu_handler(update: Update, context: ContextTypes.DEFAULT_TY
         inline_kb = InlineKeyboardMarkup([[
             InlineKeyboardButton(
                 "🚖 Заказать трансфер",
-                url="https://kiwitaxi.tpo.mx/tn9FuGlz",
+                url="https://kiwitaxi.tpo.mx/rpqCGHQ5?erid=2VtzquvmcUo",
             )
         ]])
         await _send_partner(update, _KIWITAXI_TEXT, inline_kb)
         return PARTNERS_MENU
-    if text == "🆘 Компенсации AirHelp":
+    if _AIRHELP_ENABLED and text == "🆘 Компенсации AirHelp":
         inline_kb = InlineKeyboardMarkup([[
             InlineKeyboardButton(
                 "🆘 Получить компенсацию",
