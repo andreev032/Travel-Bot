@@ -150,8 +150,91 @@ class NavigationTests(unittest.IsolatedAsyncioTestCase):
                 update.message.reply_text.assert_awaited_once()
                 self.assertEqual(update.message.reply_text.call_args.kwargs["reply_markup"], keyboard)
 
+    async def test_launchers_have_chat_navigation_and_preserve_signed_launch(self):
+        for text, url in [
+            ("📖 Дневник путешественника", bot.DIARY_URL),
+            ("💰 Общий счёт", bot.SPLITWISE_URL),
+            ("📊 Моя статистика", bot.STATS_URL),
+            ("🇷🇺 Путешествия по России", bot.RUSSIA_URL),
+            ("✅ Чеклист", bot.CHECKLIST_URL),
+        ]:
+            with self.subTest(text=text), patch.dict(os.environ, RAILWAY_PUBLIC_DOMAIN="test.up.railway.app"), \
+                 patch.object(bot, "get_country_snapshot", return_value=(0, [])):
+                update = update_for_callback("intro:home")
+                update.message = update.effective_message
+                update.message.text = text
+                ctx = SimpleNamespace(user_data={}, chat_data={}, bot=SimpleNamespace(delete_message=AsyncMock()))
+                self.assertEqual(await bot.main_menu_handler(update, ctx), bot.MAIN_MENU)
+                nav, launcher = update.message.reply_text.await_args_list
+                kb = nav.kwargs["reply_markup"]
+                self.assertTrue(kb.is_persistent)
+                self.assertEqual([b.text for b in kb.keyboard[0]], ["◀️ Назад", bot.HOME_BTN])
+                button = launcher.kwargs["reply_markup"].inline_keyboard[0][0]
+                self.assertEqual(button.web_app.url, url + "#api=https%3A%2F%2Ftest.up.railway.app")
+                update.message.text = "◀️ Назад"
+                await bot.main_menu_handler(update, ctx)
+                parent = bot.get_folder_tools_kb() if url == bot.CHECKLIST_URL else bot.get_folder_mytrips_kb(123)
+                actual = update.message.reply_text.call_args.kwargs["reply_markup"]
+                self.assertEqual(actual, parent)
+                self.assertTrue(actual.is_persistent)
+                self.assertNotIn("nav_launcher_id", ctx.chat_data)
+
+    async def test_unavailable_launcher_and_home_reset(self):
+        update = update_for_callback("intro:home")
+        update.message = update.effective_message
+        ctx = SimpleNamespace(user_data={}, chat_data={}, bot=SimpleNamespace(delete_message=AsyncMock()))
+        update.message.text = "📖 Дневник путешественника"
+        with patch.dict(os.environ, RAILWAY_PUBLIC_DOMAIN=""):
+            await bot.main_menu_handler(update, ctx)
+        self.assertEqual(update.message.reply_text.call_args.kwargs["reply_markup"], bot.back_keyboard())
+        update.message.text = bot.HOME_BTN
+        await bot.main_menu_handler(update, ctx)
+        self.assertEqual(ctx.user_data, {})
+        self.assertEqual(update.message.reply_text.call_args.kwargs["reply_markup"], bot.get_main_keyboard())
+
+    async def test_survey_back_revises_last_answer(self):
+        update = update_for_callback("intro:home")
+        update.message = update.effective_message
+        ctx = SimpleNamespace(user_data={}, chat_data={})
+        update.message.text = "🌍 Подобрать страну"
+        self.assertEqual(await bot.main_menu_handler(update, ctx), bot.ANSWERING)
+        for question in bot.QUESTIONS:
+            update.message.text = question["opts"][0]
+            self.assertEqual(await bot.handle_answer(update, ctx), bot.ANSWERING)
+        update.message.text = "◀️ Назад"
+        for index in reversed(range(len(bot.QUESTIONS))):
+            self.assertEqual(await bot.handle_answer(update, ctx), bot.ANSWERING)
+            self.assertEqual(ctx.user_data["step"], index)
+            self.assertNotIn(bot.QUESTIONS[index]["id"], ctx.user_data["answers"])
+            self.assertIn(bot.QUESTIONS[index]["text"], update.message.reply_text.call_args.args[0])
+        self.assertEqual(await bot.handle_answer(update, ctx), bot.MAIN_MENU)
+        self.assertEqual(update.message.reply_text.call_args.kwargs["reply_markup"], bot.get_folder_planning_kb())
+
+    async def test_feedback_back_is_not_submitted(self):
+        update = update_for_callback("onb_feedback")
+        update.message = update.effective_message
+        update.message.text = "◀️ Назад"
+        ctx = SimpleNamespace(user_data={}, chat_data={}, bot=SimpleNamespace(send_message=AsyncMock()))
+        with patch.object(bot, "_save_feedback") as save:
+            self.assertEqual(await bot.feedback_typing_handler(update, ctx), bot.SUPPORT_MENU)
+            save.assert_not_called()
+            ctx.bot.send_message.assert_not_awaited()
+
+    async def test_donation_back_without_generating_another_payment(self):
+        for text, handler in [(bot.DONATE_AMOUNT_BTNS[0], bot.main_menu_handler), ("350", bot.donate_typing_handler)]:
+            update = update_for_callback("intro:home")
+            update.message = update.effective_message
+            update.message.text = text
+            ctx = SimpleNamespace(user_data={}, chat_data={})
+            with patch.object(bot, "yookassa_create_donation", return_value="https://example.test/") as create:
+                self.assertEqual(await handler(update, ctx), bot.MAIN_MENU)
+                update.message.text = "◀️ Назад"
+                self.assertEqual(await bot.main_menu_handler(update, ctx), bot.MAIN_MENU)
+                create.assert_called_once()
+                self.assertIn("сумму", update.message.reply_text.call_args.args[0])
+
     async def test_legacy_callbacks_still_answer(self):
-        context = SimpleNamespace(bot=SimpleNamespace(send_message=AsyncMock()))
+        context = SimpleNamespace(user_data={}, bot=SimpleNamespace(send_message=AsyncMock()))
         with patch.object(bot, "get_country_snapshot", return_value=(0, [])):
             for name in ("onb_mytrips", "onb_feedback", "onb_premium"):
                 update = update_for_callback(name)
