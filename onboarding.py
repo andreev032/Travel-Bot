@@ -89,7 +89,7 @@ STEPS = (
         "📖 Вести дневник путешествий\n"
         "🌊 Отмечать посещённые океаны, моря и реки\n"
         "\n"
-        "А ещё здесь есть путеводители, авторские туры и помощь с визами! ✈️"
+        "Здесь же — путеводители и авторские туры."
     )),
     Step("country_day", 4, 0, "🎮 Страна дня", (
         "🎮 А ты готов открыть новую страну?\n"
@@ -110,20 +110,6 @@ STEPS = (
         "\n"
         "Играй, узнавай новое и открывай мир! 🌎"
     )),
-    Step("partners", 5, 0, "🤝 Партнёры", (
-        "✈️ Планируешь следующее путешествие?\n"
-        "\n"
-        "В разделе «Партнёры» собраны полезные сервисы для организации поездки:\n"
-        "\n"
-        "✈️ Авиабилеты\n"
-        "🏨 Отели\n"
-        "🛡 Страховки\n"
-        "📱 eSIM для интернета за границей\n"
-        "🗺 Экскурсии\n"
-        "🚢 Круизы\n"
-        "\n"
-        "Всё необходимое для путешествия в одном месте! 🌍"
-    )),
     Step("feedback", 7, 0, "💬 Оставить отзыв", (
         "💬 Ну как тебе бот?\n"
         "\n"
@@ -131,7 +117,7 @@ STEPS = (
         "\n"
         "Твой отзыв поможет сделать бот ещё полезнее для путешественников. 🌍\n"
         "\n"
-        "А ещё подписывайся на мои соцсети — там делюсь путешествиями, полезными советами и интересными местами! ✈️"
+        "Социальные сети проекта 👇"
     )),
     Step("donate", 10, 0, "❤️ Поддержать проект", (
         "❤️ Спасибо, что путешествуешь с нами!\n"
@@ -149,9 +135,21 @@ STEPS = (
 )
 STEP_BY_KEY = {step.key: step for step in STEPS}
 
-# Legacy sends use nonnegative days. Reserve stable IDs for the 12 new steps.
+# Persisted IDs must not shift when steps are removed. Retired -38510 expires without delivery.
 # The pending row stores its due time in UTC, and the claimed row its claim time.
-PENDING_STEPS = {-38501 - index: step for index, step in enumerate(STEPS)}
+PENDING_STEPS = {
+    -38501: STEP_BY_KEY["destiny"],
+    -38502: STEP_BY_KEY["planning"],
+    -38503: STEP_BY_KEY["start_tip"],
+    -38504: STEP_BY_KEY["checklist"],
+    -38505: STEP_BY_KEY["tools"],
+    -38506: STEP_BY_KEY["countries"],
+    -38507: STEP_BY_KEY["mytrips"],
+    -38508: STEP_BY_KEY["country_day"],
+    -38509: STEP_BY_KEY["games"],
+    -38511: STEP_BY_KEY["feedback"],
+    -38512: STEP_BY_KEY["donate"],
+}
 CLAIM_OFFSET = 100
 
 
@@ -221,7 +219,7 @@ def claim(connect):
             WITH next_message AS (
                 SELECT user_id, day
                 FROM onboarding_messages
-                WHERE day BETWEEN %s AND %s
+                WHERE day = ANY(%s)
                   AND sent_at <= now() AT TIME ZONE 'UTC'
                   AND sent_at > (now() AT TIME ZONE 'UTC') - %s
                 ORDER BY sent_at, user_id, day
@@ -233,7 +231,7 @@ def claim(connect):
             WHERE (message.user_id, message.day) = (next_message.user_id, next_message.day)
             RETURNING next_message.user_id, next_message.day
             """,
-            (min(PENDING_STEPS), max(PENDING_STEPS), FRESHNESS, CLAIM_OFFSET),
+            (list(PENDING_STEPS), FRESHNESS, CLAIM_OFFSET),
         )
         row = cur.fetchone()
         return (row[0], PENDING_STEPS[row[1]]) if row else None
