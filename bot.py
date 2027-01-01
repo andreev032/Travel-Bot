@@ -1368,6 +1368,7 @@ async def onb_mytrips_cb(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Колбэк кнопки [🌍 Мои страны] из онбординг-сообщения дня 1."""
     query = update.callback_query
     await query.answer()
+    context.user_data.pop("menu_parent", None)
     user_id = query.from_user.id
     await context.bot.send_message(
         chat_id=user_id,
@@ -1385,7 +1386,7 @@ async def onb_feedback_cb(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await context.bot.send_message(
         chat_id=query.from_user.id,
         text="Напиши всё что думаешь — что понравилось, что нет, чего не хватает. Любая мелочь важна 👇",
-        reply_markup=ReplyKeyboardMarkup([[HOME_BTN]], resize_keyboard=True, one_time_keyboard=True),
+        reply_markup=back_keyboard(),
     )
     return FEEDBACK_TYPING
 
@@ -1415,6 +1416,10 @@ async def feedback_typing_handler(update: Update, context: ContextTypes.DEFAULT_
     """Принимает текст отзыва, сохраняет в БД, уведомляет админа."""
     user = update.effective_user
     text = update.message.text
+    if text == "◀️ Назад":
+        return await show_support_menu(update, context)
+    if text == HOME_BTN:
+        return await go_home(update, context)
     _save_feedback(user.id, user.username, user.first_name, text)
     # Уведомление администратора
     username_str = f"@{user.username}" if user.username else str(user.id)
@@ -1431,14 +1436,16 @@ async def feedback_typing_handler(update: Update, context: ContextTypes.DEFAULT_
 
 
 async def nav_reply(update: Update, context: ContextTypes.DEFAULT_TYPE, *args, **kwargs):
-    """Служебное сообщение навигации: в чате живёт только одно.
+    """Обновить меню и убрать его предыдущую карточку запуска Mini App.
 
     Перед отправкой нового удаляет предыдущее меню, чтобы за минуту
     кликов не копилась стопка «Главное меню:».
     """
     # chat_data, а не user_data: user_data чистится при входе в разделы
-    prev_id = context.chat_data.get("nav_msg_id")
-    if prev_id:
+    for key in ("nav_launcher_id", "nav_msg_id"):
+        prev_id = context.chat_data.pop(key, None)
+        if not prev_id:
+            continue
         try:
             await context.bot.delete_message(update.effective_chat.id, prev_id)
         except Exception:
@@ -1446,6 +1453,12 @@ async def nav_reply(update: Update, context: ContextTypes.DEFAULT_TYPE, *args, *
     msg = await update.effective_message.reply_text(*args, **kwargs)
     context.chat_data["nav_msg_id"] = msg.message_id
     return msg
+
+
+def back_keyboard():
+    return ReplyKeyboardMarkup(
+        [["◀️ Назад", HOME_BTN]], resize_keyboard=True, is_persistent=True,
+    )
 
 
 def get_main_keyboard():
@@ -1485,7 +1498,7 @@ def get_folder_tools_kb():
             [KeyboardButton("◀️ Назад"),              KeyboardButton(HOME_BTN)],
         ],
         resize_keyboard=True,
-        one_time_keyboard=True,
+        is_persistent=True,
     )
 
 
@@ -1528,7 +1541,7 @@ def get_folder_mytrips_kb(user_id: int | None = None):
             [KeyboardButton("◀️ Назад"),                      KeyboardButton(HOME_BTN)],
         ],
         resize_keyboard=True,
-        one_time_keyboard=True,
+        is_persistent=True,
     )
 
 
@@ -1712,11 +1725,13 @@ async def destiny_typing_handler(update: Update, context: ContextTypes.DEFAULT_T
     if text == "◀️ Назад":
         return await show_folder_planning(update, context)
 
+    if text == "🔮 Другая дата":
+        return await destiny_start(update, context)
     number = _calc_destiny(text)
     if number is None:
         await update.message.reply_text(
             "⚠️ Не могу распознать дату. Введи в формате *ДД.ММ.ГГГГ*, например: *14.04.1990*",
-            parse_mode="Markdown",
+            parse_mode="Markdown", reply_markup=back_keyboard(),
         )
         return DESTINY_TYPING
 
@@ -2997,6 +3012,7 @@ async def show_folder_planning(update: Update, context: ContextTypes.DEFAULT_TYP
 async def show_folder_knowledge(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Вернуться в папку 📚 Знания."""
     context.user_data.clear()
+    context.user_data["menu_parent"] = "planning"
     await nav_reply(
         update, context,
         "📚 *Знания*\n\nТо, о чём обычно узнают поздно. Визы, прививки, штрафы за дроны, страны, которые не стоит ставить в один паспорт.",
@@ -3310,10 +3326,11 @@ def _cod_kb() -> ReplyKeyboardMarkup:
     )
 
 
-async def country_of_day_start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def country_of_day_start(update: Update, context: ContextTypes.DEFAULT_TYPE, *, returning=False):
+    context.user_data.pop("viewing_flags", None)
     country = _get_country_of_day()
     user_id = update.effective_user.id
-    is_new  = _add_flag_to_collection(user_id, country["code"])
+    is_new = not returning and _add_flag_to_collection(user_id, country["code"])
     count   = _get_flag_count(user_id)
     flag_line = "✅ Флаг добавлен в твою коллекцию!" if is_new else "📌 Ты уже получил этот флаг сегодня."
     text = (
@@ -3336,6 +3353,8 @@ async def country_of_day_handler(update: Update, context: ContextTypes.DEFAULT_T
     if text == HOME_BTN:
         return await go_home(update, context)
     if text == "◀️ Назад":
+        if context.user_data.pop("viewing_flags", None):
+            return await country_of_day_start(update, context, returning=True)
         return await show_games_menu(update, context)
     if text == "🏆 Моя коллекция":
         user_id = update.effective_user.id
@@ -3356,7 +3375,8 @@ async def country_of_day_handler(update: Update, context: ContextTypes.DEFAULT_T
             f"{flags_line}\n\n"
             f"📊 *Топ коллекционеров:*\n{top_lines}"
         )
-        await update.message.reply_text(msg, parse_mode="Markdown", reply_markup=_cod_kb())
+        context.user_data["viewing_flags"] = True
+        await update.message.reply_text(msg, parse_mode="Markdown", reply_markup=back_keyboard())
         return COUNTRY_OF_DAY
     return await country_of_day_start(update, context)
 
@@ -4370,11 +4390,10 @@ async def donate_typing_handler(update: Update, context: ContextTypes.DEFAULT_TY
         )
         return DONATE_TYPING
 
-    await _send_donation_link(update, int(digits))
-    return MAIN_MENU
+    return await _send_donation_link(update, context, int(digits))
 
 
-async def _send_donation_link(update: Update, rubles: int) -> int:
+async def _send_donation_link(update: Update, context: ContextTypes.DEFAULT_TYPE, rubles: int) -> int:
     """Создаёт платёж и отдаёт кнопку оплаты."""
     user_id = update.effective_user.id
     try:
@@ -4391,6 +4410,7 @@ async def _send_donation_link(update: Update, rubles: int) -> int:
         await update.message.reply_text(
             "⚠️ Не удалось создать платёж. Попробуй позже или напиши в поддержку.",
         )
+    context.user_data["menu_parent"] = "premium"
     await nav_reply(
         update, context,
         "Выбери раздел 👇",
@@ -4404,6 +4424,7 @@ async def _send_donation_link(update: Update, rubles: int) -> int:
 async def detach_card_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Отвязывает карту (yookassa_payment_method_id → NULL)."""
     user_id = update.effective_user.id
+    context.user_data["menu_parent"] = "premium"
     detached = detach_payment_method(user_id)
     text = (
         "Карта отвязана. Автопродление отключено."
@@ -4424,80 +4445,55 @@ async def detach_card_handler(update: Update, context: ContextTypes.DEFAULT_TYPE
 async def main_menu_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = update.message.text
 
-    # ◀️ Назад из подменю папок → главное меню (или обратно в папку Знания/Планирование/Мои путешествия/Премиум)
-    if text == "◀️ Назад":
-        if context.user_data.pop("back_to_tools", False):
-            return await show_folder_tools(update, context)
-        if context.user_data.pop("back_to_knowledge", False):
-            return await show_folder_knowledge(update, context)
-        if context.user_data.pop("back_to_planning", False):
-            return await show_folder_planning(update, context)
-        if context.user_data.pop("back_to_mytrips", False):
-            return await show_folder_mytrips(update, context)
-        if context.user_data.pop("back_to_premium", False):
-            return await show_donate_screen(update, context)
+    if text == HOME_BTN:
         return await go_home(update, context)
+    if text == "◀️ Назад":
+        parents = {
+            "tools": show_folder_tools,
+            "knowledge": show_folder_knowledge,
+            "planning": show_folder_planning,
+            "mytrips": show_folder_mytrips,
+            "premium": show_donate_screen,
+        }
+        parent = context.user_data.pop("menu_parent", None)
+        return await parents.get(parent, go_home)(update, context)
 
+    context.user_data.pop("menu_parent", None)
     # ── Folder buttons ──────────────────────────────────────────────────────
     if text == "🧭 Планирование":
-        await nav_reply(
-        update, context,
-            "🧭 *Планирование*\n\nОтсюда начинается поездка. Куда лететь, в каком месяце и что там будет происходить.",
-            parse_mode="Markdown",
-            reply_markup=get_folder_planning_kb(),
-        )
-        return MAIN_MENU
+        return await show_folder_planning(update, context)
     elif text == "🛠 Инструменты":
-        await nav_reply(
-        update, context,
-            "🛠 *Инструменты*\n\nТо, что нужно уже в дороге. Перевести, посчитать курс, собрать чемодан по списку.",
-            parse_mode="Markdown",
-            reply_markup=get_folder_tools_kb(),
-        )
-        return MAIN_MENU
+        return await show_folder_tools(update, context)
     elif text == "🗺 Мои путешествия":
-        await nav_reply(
-        update, context,
-            "🗺 *Мои путешествия*\n\nЗдесь всё про твои поездки. Отмечай страны и регионы России, собирай достопримечательности, веди дневник, считай расстояния и общий счёт в компании. Статистика и место в рейтинге обновляются сами.\n\nЗдесь же — путеводители и авторские туры.",
-            parse_mode="Markdown",
-            reply_markup=get_folder_mytrips_kb(update.effective_user.id),
-        )
-        return MAIN_MENU
+        return await show_folder_mytrips(update, context)
     elif text in ("🇷🇺 Путешествия по России", "✅ Чеклист", "📊 Моя статистика", "📖 Дневник путешественника", "💰 Общий счёт"):
         urls = {"🇷🇺 Путешествия по России": RUSSIA_URL, "✅ Чеклист": CHECKLIST_URL, "📊 Моя статистика": STATS_URL,
                 "📖 Дневник путешественника": DIARY_URL, "💰 Общий счёт": SPLITWISE_URL}
+        tools = text == "✅ Чеклист"
+        context.user_data["menu_parent"] = "tools" if tools else "mytrips"
         domain = os.getenv("RAILWAY_PUBLIC_DOMAIN", "")
         if not domain or not re.fullmatch(r"[A-Za-z0-9.-]+", domain):
-            await update.message.reply_text("Серверное сохранение временно недоступно. Попробуй позже.")
+            await nav_reply(update, context, "Серверное сохранение временно недоступно. Попробуй позже.",
+                            reply_markup=back_keyboard())
             return MAIN_MENU
+        # Keep the inline Web App launch for signed initData. Telegram accepts
+        # only one markup per message, so send chat navigation separately.
         url = urls[text] + "#api=" + urllib.parse.quote("https://" + domain, safe="")
-        await nav_reply(update, context, text, reply_markup=InlineKeyboardMarkup([
+        await nav_reply(update, context, "🛠 Инструменты" if tools else "🗺 Мои путешествия",
+                        reply_markup=back_keyboard())
+        launcher = await update.message.reply_text(text, reply_markup=InlineKeyboardMarkup([
             [InlineKeyboardButton("Открыть", web_app=WebAppInfo(url=url))]
         ]))
+        context.chat_data["nav_launcher_id"] = launcher.message_id
         return MAIN_MENU
     elif text == "🏆 Рейтинг путешественников":
         return await show_rating(update, context)
-    elif text in ("🏛 Мои достопримечательности", "📊 Моя статистика", "📖 Дневник путешественника", "💰 Общий счёт"):
-        # Кнопки открывают WebApp напрямую; сюда тап приходит, только если
-        # человек набрал название раздела руками — возвращаем папку
-        await nav_reply(
-        update, context,
-            "🗺 *Мои путешествия*\n\nЗдесь всё про твои поездки. Отмечай страны и регионы России, собирай достопримечательности, веди дневник, считай расстояния и общий счёт в компании. Статистика и место в рейтинге обновляются сами.\n\nЗдесь же — путеводители и авторские туры.",
-            parse_mode="Markdown",
-            reply_markup=get_folder_mytrips_kb(update.effective_user.id),
-        )
-        return MAIN_MENU
+    elif text == "🏛 Мои достопримечательности":
+        return await show_folder_mytrips(update, context)
     elif text == "🌊 Океаны, моря и реки":
         return await show_waters_menu(update, context)
     elif text == "📚 Знания":
-        context.user_data["back_to_planning"] = True
-        await nav_reply(
-        update, context,
-            "📚 *Знания*\n\nТо, о чём обычно узнают поздно. Визы, прививки, штрафы за дроны, страны, которые не стоит ставить в один паспорт.",
-            parse_mode="Markdown",
-            reply_markup=get_folder_knowledge_kb(),
-        )
-        return MAIN_MENU
+        return await show_folder_knowledge(update, context)
     elif text == "✈️ Услуги":
         await nav_reply(
         update, context,
@@ -4511,13 +4507,7 @@ async def main_menu_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     elif text == "🌍 Подобрать страну":
         context.user_data["answers"] = {}
         context.user_data["step"] = 0
-        q = QUESTIONS[0]
-        keyboard = [[opt] for opt in q["opts"]] + [[HOME_BTN]]
-        await update.message.reply_text(
-            q["text"],
-            reply_markup=ReplyKeyboardMarkup(keyboard, resize_keyboard=True, one_time_keyboard=True)
-        )
-        return ANSWERING
+        return await show_country_question(update, 0)
     elif text == "🔮 Страна по судьбе":
         return await destiny_start(update, context)
     elif text == "🎮 Игры":
@@ -4549,7 +4539,7 @@ async def main_menu_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     elif text == "🛋 Лаунджи аэропортов":
         return await lounge_menu_handler(update, context)
     elif text == "📚 Путеводители":
-        context.user_data["back_to_mytrips"] = True
+        context.user_data["menu_parent"] = "mytrips"
         await update.message.reply_text(
             "📚 *Путеводители*\n\n"
             "Авторские путеводители для самостоятельных путешественников — всё что нужно знать до и во время поездки.\n\n"
@@ -4576,7 +4566,7 @@ async def main_menu_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     elif text == "🧳 Без турагента":
         return await show_folder_knowledge(update, context)
     elif text == "🏫 Языковые школы":
-        context.user_data["back_to_knowledge"] = True
+        context.user_data["menu_parent"] = "knowledge"
         await update.message.reply_text(
             "🏫 Языковые школы английского в мире\n\n"
             "Учить английский за границей — это не только учёба, но и путешествие. Вот лучшие направления по бюджету:\n\n"
@@ -4643,7 +4633,7 @@ async def main_menu_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     elif text == DONATE_BTN:
         return await show_donate_screen(update, context)
     elif text in DONATE_AMOUNT_BTNS:
-        return await _send_donation_link(update, int(re.sub(r"[^0-9]", "", text)))
+        return await _send_donation_link(update, context, int(re.sub(r"[^0-9]", "", text)))
     elif text == DONATE_CUSTOM_BTN:
         return await donate_custom_start(update, context)
     elif text == "🗑 Отвязать карту":
@@ -4658,14 +4648,8 @@ async def main_menu_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 )
             ]])
         )
-        context.user_data["back_to_premium"] = True
-        await update.message.reply_text(
-            " ",
-            reply_markup=ReplyKeyboardMarkup(
-                [["◀️ Назад", "🏠 Главное меню"]],
-                resize_keyboard=True,
-            ),
-        )
+        context.user_data["menu_parent"] = "premium"
+        await nav_reply(update, context, "Выбери раздел 👇", reply_markup=back_keyboard())
         return MAIN_MENU
     elif text == "🎁 Как получить бесплатный доступ":
         await update.message.reply_text(
@@ -4681,9 +4665,10 @@ async def main_menu_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
             ]])
         )
         await nav_reply(update, context, "Выбери раздел 👇", reply_markup=ReplyKeyboardMarkup([["◀️ Назад", "🏠 Главное меню"]], resize_keyboard=True))
-        context.user_data["back_to_premium"] = True
+        context.user_data["menu_parent"] = "premium"
         return MAIN_MENU
     elif text == "📄 Условия оферты":
+        context.user_data["menu_parent"] = "premium"
         await update.message.reply_text("https://andreev032.github.io/Travel-Bot/oferta.html")
         await update.message.reply_text(
             "👆 Условия оферты",
@@ -4702,7 +4687,7 @@ async def main_menu_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
             "📢 Канал «Как местный» — маршруты и заметки о путешествиях.",
             reply_markup=inline_kb,
         )
-        await nav_reply(update, context, "Главное меню:", reply_markup=get_main_keyboard())
+        await nav_reply(update, context, "Выбери раздел 👇", reply_markup=back_keyboard())
         return MAIN_MENU
     elif text == SHOP_BTN:
         return await show_shop_menu(update, context)
@@ -4781,7 +4766,7 @@ async def help_menu_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
             # depth=1: on the baggage submenu (list of subtopics)
             context.user_data["baggage_depth"] = 1
             return HELP_TOPIC
-        keyboard = [["◀️ Назад в меню", HOME_BTN]]
+        keyboard = [["◀️ Назад", HOME_BTN]]
         await update.message.reply_text(
             HELP_TOPICS[text],
             parse_mode="Markdown",
@@ -4830,41 +4815,44 @@ async def help_topic_handler(update: Update, context: ContextTypes.DEFAULT_TYPE)
     return await show_help_menu(update, context)
 
 
+async def show_country_question(update, step, *, invalid=False):
+    question = QUESTIONS[step]
+    progress = f"Вопрос {step + 1} из {len(QUESTIONS)}\n\n" if step else ""
+    keyboard = [[opt] for opt in question["opts"]] + [["◀️ Назад", HOME_BTN]]
+    await update.message.reply_text(
+        "Выбери один из вариантов 👇" if invalid else progress + question["text"],
+        reply_markup=ReplyKeyboardMarkup(keyboard, resize_keyboard=True, one_time_keyboard=True),
+    )
+    return ANSWERING
+
+
 async def handle_answer(update: Update, context: ContextTypes.DEFAULT_TYPE):
     step = context.user_data.get("step", 0)
-    answers = context.user_data.get("answers", {})
+    answers = context.user_data.setdefault("answers", {})
     text = update.message.text
-
-    valid_opts = QUESTIONS[step]["opts"]
-    if text not in valid_opts:
-        keyboard = [[opt] for opt in valid_opts] + [[HOME_BTN]]
-        await update.message.reply_text(
-            "Выбери один из вариантов 👇",
-            reply_markup=ReplyKeyboardMarkup(keyboard, resize_keyboard=True, one_time_keyboard=True)
-        )
-        return ANSWERING
+    if text == "◀️ Назад":
+        if step == 0:
+            return await show_folder_planning(update, context)
+        step -= 1
+        answers.pop(QUESTIONS[step]["id"], None)
+        context.user_data["step"] = step
+        return await show_country_question(update, step)
+    if step >= len(QUESTIONS):
+        return await show_result(update, context)
+    if text not in QUESTIONS[step]["opts"]:
+        return await show_country_question(update, step, invalid=True)
 
     answers[QUESTIONS[step]["id"]] = text
-    context.user_data["answers"] = answers
     step += 1
     context.user_data["step"] = step
-
     if step < len(QUESTIONS):
-        q = QUESTIONS[step]
-        keyboard = [[opt] for opt in q["opts"]] + [[HOME_BTN]]
-        progress = f"Вопрос {step + 1} из {len(QUESTIONS)}\n\n"
-        await update.message.reply_text(
-            progress + q["text"],
-            reply_markup=ReplyKeyboardMarkup(keyboard, resize_keyboard=True, one_time_keyboard=True)
-        )
-        return ANSWERING
-    else:
-        return await show_result(update, context)
+        return await show_country_question(update, step)
+    return await show_result(update, context)
 
 
 async def show_result(update: Update, context: ContextTypes.DEFAULT_TYPE):
     answers = context.user_data.get("answers", {})
-    await update.message.reply_text("Анализирую твои ответы... 🔍", reply_markup=ReplyKeyboardRemove())
+    await update.message.reply_text("Анализирую твои ответы... 🔍")
 
     visa_answer  = answers.get("visa", "")
     passport_ans = answers.get("passport", "")
@@ -4881,9 +4869,9 @@ async def show_result(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not pool:
         await update.message.reply_text(
             "😔 По твоим критериям не нашлось подходящих стран. Попробуй изменить фильтры.",
-            reply_markup=get_main_keyboard(),
+            reply_markup=back_keyboard(),
         )
-        return MAIN_MENU
+        return ANSWERING
 
     scored = sorted(pool, key=lambda d: score_destination(d, answers), reverse=True)
     rec = scored[0]
@@ -4902,11 +4890,13 @@ async def show_result(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if alt:
         result += f"\n\nТакже подойдёт: {alt['flag']} {alt['country']}"
 
-    await update.message.reply_text(result, parse_mode="Markdown", reply_markup=get_main_keyboard())
-    return MAIN_MENU
+    await update.message.reply_text(result, parse_mode="Markdown", reply_markup=back_keyboard())
+    return ANSWERING
 
 
 async def handle_webapp_data(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if context is not None:
+        context.user_data["menu_parent"] = "mytrips"
     try:
         data = json.loads(update.message.web_app_data.data)
     except (json.JSONDecodeError, AttributeError):
@@ -4936,7 +4926,7 @@ async def handle_webapp_data(update: Update, context: ContextTypes.DEFAULT_TYPE)
             else:
                 message = (f"✅ Список стран сохранён! Посещено: {len(visited)}."
                            if saved else "Список уже изменился. Открой «Мои страны» заново.")
-        await update.message.reply_text(message, reply_markup=get_main_keyboard())
+        await update.message.reply_text(message, reply_markup=back_keyboard())
         return MAIN_MENU
 
     # ── 🗿 Достопримечательности (attractions.html) ──────────────────────────
@@ -4963,7 +4953,7 @@ async def handle_webapp_data(update: Update, context: ContextTypes.DEFAULT_TYPE)
         await update.message.reply_text(
             f"✅ Достопримечательности сохранены! Отмечено: *{len(items)}*",
             parse_mode="Markdown",
-            reply_markup=get_main_keyboard(),
+            reply_markup=back_keyboard(),
         )
         return MAIN_MENU
 
@@ -4991,7 +4981,7 @@ async def handle_webapp_data(update: Update, context: ContextTypes.DEFAULT_TYPE)
         await update.message.reply_text(
             f"✅ Воды сохранены! Отмечено: *{len(items)}*",
             parse_mode="Markdown",
-            reply_markup=get_main_keyboard(),
+            reply_markup=back_keyboard(),
         )
         return MAIN_MENU
 
@@ -5002,13 +4992,13 @@ async def handle_webapp_data(update: Update, context: ContextTypes.DEFAULT_TYPE)
         await update.message.reply_text(
             "Открой «Путешествия по России» заново из меню для серверного сохранения.",
             parse_mode="Markdown",
-            reply_markup=get_main_keyboard(),
+            reply_markup=back_keyboard(),
         )
         return MAIN_MENU
 
     # ── Splitwise WebApp ─────────────────────────────────────────────────────
     if data.get("type") == "splitwise_export":
-        await update.message.reply_text("Открой нужный раздел из меню и проверь статус сохранения.", reply_markup=get_main_keyboard())
+        await update.message.reply_text("Открой нужный раздел из меню и проверь статус сохранения.", reply_markup=back_keyboard())
         return MAIN_MENU
 
     # ── Устаревший формат index.html (visited: [...]) ────────────────────────
@@ -5018,11 +5008,11 @@ async def handle_webapp_data(update: Update, context: ContextTypes.DEFAULT_TYPE)
         await update.message.reply_text(
             f"✅ Список стран сохранён! Посещено: *{count}* стран из 201",
             parse_mode="Markdown",
-            reply_markup=get_main_keyboard(),
+            reply_markup=back_keyboard(),
         )
         return MAIN_MENU
 
-    await update.message.reply_text("Открой нужный раздел из меню и проверь статус сохранения.", reply_markup=get_main_keyboard())
+    await update.message.reply_text("Открой нужный раздел из меню и проверь статус сохранения.", reply_markup=back_keyboard())
     return MAIN_MENU
 
 
@@ -5783,16 +5773,7 @@ async def wonders_main_handler(update: Update, context: ContextTypes.DEFAULT_TYP
     if text == "🌟 7 чудес света":
         return await show_wonders_seven_menu(update, context)
     if text == "🗺 Наследие ЮНЕСКО по регионам":
-        keyboard = ReplyKeyboardMarkup(
-            [[btn] for btn in UNESCO_REGION_BTNS] + [["◀️ Назад", HOME_BTN]],
-            resize_keyboard=True,
-        )
-        await update.message.reply_text(
-            "🗺 *Наследие ЮНЕСКО — выбери регион:*",
-            parse_mode="Markdown",
-            reply_markup=keyboard,
-        )
-        return UNESCO_MENU
+        return await show_unesco_regions(update, context)
     return await show_wonders_menu(update, context)
 
 
@@ -5828,6 +5809,19 @@ async def wonders_section_back_handler(update: Update, context: ContextTypes.DEF
     return await show_wonders_seven_menu(update, context)
 
 
+async def show_unesco_regions(update, context):
+    keyboard = ReplyKeyboardMarkup(
+        [[btn] for btn in UNESCO_REGION_BTNS] + [["◀️ Назад", HOME_BTN]],
+        resize_keyboard=True,
+    )
+    await update.message.reply_text(
+        "🗺 *Наследие ЮНЕСКО — выбери регион:*",
+        parse_mode="Markdown",
+        reply_markup=keyboard,
+    )
+    return UNESCO_MENU
+
+
 async def unesco_region_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Уровень 2 — выбор региона ЮНЕСКО."""
     text = update.message.text
@@ -5838,16 +5832,7 @@ async def unesco_region_handler(update: Update, context: ContextTypes.DEFAULT_TY
 
     content = UNESCO_DATA.get(text)
     if not content:
-        keyboard = ReplyKeyboardMarkup(
-            [[btn] for btn in UNESCO_REGION_BTNS] + [["◀️ Назад", HOME_BTN]],
-            resize_keyboard=True,
-        )
-        await update.message.reply_text(
-            "🗺 *Наследие ЮНЕСКО — выбери регион:*",
-            parse_mode="Markdown",
-            reply_markup=keyboard,
-        )
-        return UNESCO_MENU
+        return await show_unesco_regions(update, context)
 
     back_kb = ReplyKeyboardMarkup([["◀️ Назад", HOME_BTN]], resize_keyboard=True)
     if len(content) > 4000:
@@ -6891,7 +6876,7 @@ async def incompatible_menu_handler(update: Update, context: ContextTypes.DEFAUL
         return await show_folder_knowledge(update, context)
     if text in INCOMPATIBLE_CATEGORIES:
         content = INCOMPATIBLE_CATEGORIES[text]
-        keyboard = [["◀️ Назад к категориям", HOME_BTN]]
+        keyboard = [["◀️ Назад", HOME_BTN]]
         await update.message.reply_text(
             content,
             parse_mode="Markdown",
@@ -7152,7 +7137,7 @@ async def events_menu_handler(update: Update, context: ContextTypes.DEFAULT_TYPE
         return await show_folder_planning(update, context)
     if text in EVENTS_SECTIONS:
         content = EVENTS_SECTIONS[text]
-        keyboard = [["◀️ Назад к категориям", HOME_BTN]]
+        keyboard = [["◀️ Назад", HOME_BTN]]
         await update.message.reply_text(
             content,
             parse_mode="Markdown",
@@ -8524,7 +8509,7 @@ SEASON_DATA: dict[str, str] = {
 
 async def show_seasons_weather_menu(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Подменю 🌤 Сезоны и погода."""
-    context.user_data["back_to_planning"] = True
+    context.user_data["menu_parent"] = "planning"
     await nav_reply(
         update, context,
         "🌤 *Сезоны и погода*\n\nВыбери раздел:",
@@ -10289,7 +10274,7 @@ async def show_waters_menu(update: Update, context: ContextTypes.DEFAULT_TYPE) -
         reply_markup=ReplyKeyboardMarkup(
             [[KeyboardButton("📖 Справочник"), my_btn],
              [KeyboardButton("◀️ Назад"), KeyboardButton(HOME_BTN)]],
-            resize_keyboard=True, one_time_keyboard=True,
+            resize_keyboard=True, is_persistent=True,
         ),
     )
     return WATERS_MENU
@@ -10366,16 +10351,16 @@ async def waters_ref_list_handler(update: Update, context: ContextTypes.DEFAULT_
 async def onboarding_webapp(update, context, *, countries):
     if countries:
         button = get_folder_mytrips_kb(update.effective_user.id).keyboard[0][0]
-        context.user_data["back_to_mytrips"] = True
+        context.user_data["menu_parent"] = "mytrips"
         title = "🗺 Мои страны"
     else:
         button = get_folder_tools_kb().keyboard[2][0]
-        context.user_data["back_to_tools"] = True
+        context.user_data["menu_parent"] = "tools"
         title = "✅ Чеклист"
     await nav_reply(
         update, context, title,
         reply_markup=ReplyKeyboardMarkup(
-            [[button], ["◀️ Назад", HOME_BTN]], resize_keyboard=True,
+            [[button], ["◀️ Назад", HOME_BTN]], resize_keyboard=True, is_persistent=True,
         ),
     )
     return MAIN_MENU
@@ -10384,6 +10369,7 @@ async def onboarding_webapp(update, context, *, countries):
 async def onboarding_callback(update, context):
     query = update.callback_query
     await query.answer()
+    context.user_data.pop("menu_parent", None)
     action = query.data.removeprefix("intro:")
     if action == "countries" or action == "checklist":
         return await onboarding_webapp(update, context, countries=action == "countries")
@@ -10481,7 +10467,11 @@ def main():
             CommandHandler("start", start),
             CommandHandler("menu", menu_command),
             CommandHandler("help", help_command),
+            home,
+            MessageHandler(filters.Regex(r"^◀️ Назад(?: в меню| к категориям)?$"), go_home),
             # Telegram may retain an old reply keyboard after a bot restart.
+            MessageHandler(filters.Text([b.text for row in get_main_keyboard().keyboard for b in row]),
+                           main_menu_handler),
             MessageHandler(filters.Regex(r"^(?:🤝 Партнёры|🧳 Без турагента|[🚧🛃] Оформить визу)$"), main_menu_handler),
             CallbackQueryHandler(onboarding_callback, pattern=r"^intro:"),
             CallbackQueryHandler(onb_mytrips_cb,  pattern=r"^onb_mytrips$"),
@@ -10490,6 +10480,7 @@ def main():
         ],
         states={
             MAIN_MENU: [
+                home,
                 MessageHandler(filters.StatusUpdate.WEB_APP_DATA, handle_webapp_data),
                 MessageHandler(filters.TEXT & ~filters.COMMAND, main_menu_handler),
             ],
@@ -10617,7 +10608,7 @@ def main():
             ],
             UNESCO_REGION: [
                 home,
-                MessageHandler(filters.TEXT & ~filters.COMMAND, unesco_region_handler),
+                MessageHandler(filters.TEXT & ~filters.COMMAND, show_unesco_regions),
             ],
             TOURS_MENU: [
                 home,
@@ -10661,7 +10652,6 @@ def main():
             ],
             WEATHER_INPUT: [
                 home,
-                MessageHandler(filters.Regex("^◀️ Назад$"), show_folder_planning),
                 MessageHandler(filters.TEXT & ~filters.COMMAND, weather_show),
             ],
             WATERS_MENU: [
