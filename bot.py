@@ -1000,7 +1000,7 @@ MAIN_MENU, ANSWERING, HELP_MENU, HELP_TOPIC, TRANSLATING, VISA_MENU, VISA_CATEGO
     SUPPORT_MENU, SUPPORT_TYPING, \
     CRUISE_MENU, CRUISE_SECTION, \
     WONDERS_MENU, WONDERS_SEVEN_MENU, WONDERS_SECTION, UNESCO_MENU, UNESCO_REGION, \
-    PARTNERS_MENU, \
+    _RESERVED_27, \
     TOURS_MENU, TOURS_TYPING, \
     DESTINY_TYPING, \
     QUIZ_ACTIVE, \
@@ -1371,7 +1371,7 @@ async def onb_mytrips_cb(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = query.from_user.id
     await context.bot.send_message(
         chat_id=user_id,
-        text="🗺 *Мои путешествия*\n\nЗдесь всё про твои поездки. Отмечай страны и регионы России, собирай достопримечательности, веди дневник, считай расстояния и общий счёт в компании. Статистика и место в рейтинге обновляются сами.\n\nОтсюда же путеводители, авторские туры и помощь с визой.",
+        text="🗺 *Мои путешествия*\n\nЗдесь всё про твои поездки. Отмечай страны и регионы России, собирай достопримечательности, веди дневник, считай расстояния и общий счёт в компании. Статистика и место в рейтинге обновляются сами.\n\nЗдесь же — путеводители и авторские туры.",
         parse_mode="Markdown",
         reply_markup=get_folder_mytrips_kb(user_id),
     )
@@ -1453,9 +1453,8 @@ def get_main_keyboard():
         [
             [KeyboardButton("🧭 Планирование"),    KeyboardButton("🛠 Инструменты")],
             [KeyboardButton("🗺 Мои путешествия"), KeyboardButton("🆘 Поддержка")],
-            [KeyboardButton("🎮 Игры"),             KeyboardButton("🤝 Партнёры")],
+            [KeyboardButton("🎮 Игры"),             KeyboardButton(CHANNEL_BTN)],
             [KeyboardButton("👤 О проекте"),        KeyboardButton(DONATE_BTN)],
-            [KeyboardButton(CHANNEL_BTN)],
         ],
         resize_keyboard=True,
         one_time_keyboard=True,
@@ -1525,7 +1524,7 @@ def get_folder_mytrips_kb(user_id: int | None = None):
              KeyboardButton("🌊 Океаны, моря и реки")],
             [KeyboardButton("💰 Общий счёт"),
              KeyboardButton("📚 Путеводители")],
-            [KeyboardButton("✈️ Авторские туры"),             KeyboardButton("🛃 Оформить визу")],
+            [KeyboardButton("✈️ Авторские туры")],
             [KeyboardButton("◀️ Назад"),                      KeyboardButton(HOME_BTN)],
         ],
         resize_keyboard=True,
@@ -1540,7 +1539,7 @@ def get_folder_knowledge_kb():
             [KeyboardButton("🚢 Круизы"),                 KeyboardButton("🎬 Фильмы о путешествиях")],
             [KeyboardButton("🏛 Чудеса и наследие"),      KeyboardButton("🏫 Языковые школы")],
             [KeyboardButton("🛂 Визы"),                    KeyboardButton("⛔ Несовместимые страны")],
-            [KeyboardButton("🧳 Без турагента"),           KeyboardButton("💉 Прививки и малярия")],
+            [KeyboardButton("💉 Прививки и малярия")],
             [KeyboardButton("◀️ Назад"),                   KeyboardButton(HOME_BTN)],
         ],
         resize_keyboard=True,
@@ -1552,7 +1551,6 @@ def get_folder_services_kb():
     return ReplyKeyboardMarkup(
         [
             [KeyboardButton("📚 Путеводители"),  KeyboardButton("✈️ Авторские туры")],
-            [KeyboardButton("🛃 Оформить визу")],
             [KeyboardButton("◀️ Назад"),          KeyboardButton(HOME_BTN)],
         ],
         resize_keyboard=True,
@@ -3489,7 +3487,7 @@ HELP_TOPICS = {
         "— Режим инкогнито в браузере — цены не растут от повторных поисков.\n"
         "— Гибкие даты ±3 дня могут сэкономить 30–50% стоимости.\n"
         "— Иногда два отдельных билета (туда и обратно разными а/к) дешевле стыковочного.\n"
-        "— Подпишись на уведомления о снижении цены в Aviasales.\n\n"
+        "— Включи уведомления о снижении цены по выбранному маршруту.\n\n"
         "💡 *Совет:* Аэропорты-хабы (Стамбул, Дубай, Доха) дают самые дешёвые стыковки."
     ),
     "🏨 Как выбрать жильё (отель, хостел, Airbnb)": (
@@ -3501,7 +3499,7 @@ HELP_TOPICS = {
         "Хостел:\n"
         "— Дешевле в 2–5 раз, хорошо для одиночных путешественников.\n"
         "— Общие комнаты на 4–12 человек, есть и приватные комнаты.\n"
-        "— Hostelworld — лучший сайт для поиска, читай отзывы о чистоте.\n\n"
+        "— При выборе хостела читай отзывы о чистоте и безопасности.\n\n"
         "Airbnb / апартаменты:\n"
         "— Своя кухня, больше пространства, атмосфера «как дома».\n"
         "— Читай правила отмены ДО оплаты — невозвратные броней много.\n"
@@ -3554,7 +3552,7 @@ HELP_TOPICS = {
         "— Скачай офлайн-карты Google Maps или Maps.me.\n"
         "— Сохрани важные адреса, номера телефонов, маршруты.\n"
         "— Проверь: поддерживает ли твой телефон eSIM (большинство с 2020 года).\n\n"
-        "💡 *Совет:* Карта Airalo на 7 дней для Таиланда — около $5. Роуминг МТС — от $10/день."
+        "💡 *Совет:* Сравни стоимость связи на весь срок поездки и объём трафика."
     ),
     "🔒 Безопасность в путешествии": (
         "🔒 *Безопасность в путешествии*\n\n"
@@ -3616,9 +3614,9 @@ HELP_TOPICS = {
         "— *Booking.com* — отели с бесплатной отменой, огромная база отзывов.\n"
         "— *Airbnb* — апартаменты и нестандартное жильё по всему миру.\n\n"
         "Деньги и связь:\n"
-        "— *Wise* — выгодный обмен валюты и международные переводы.\n"
+        "— *Wise* — обмен валюты и международные переводы.\n"
         "— *XE Currency* — конвертер валют с офлайн-режимом.\n"
-        "— *Airalo* — покупка eSIM для интернета в любой стране от $5.\n\n"
+        "— *Airalo* — пакеты мобильного интернета для eSIM.\n\n"
         "Разное:\n"
         "— *Google Translate* — переводчик с камерой: наводи на меню или знаки.\n"
         "— *TripIt* — автоматически собирает маршрут из писем на почте.\n\n"
@@ -4273,14 +4271,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 increment_promo_uses(arg)
                 deep_link_msg = "🎒 Добро пожаловать! Бот бесплатный целиком."
         elif arg == 'guide':
-            await update.message.reply_text(
-                "🧳 *Гайд: как путешествовать без турагента*\n\nНажми кнопку ниже 👇",
-                parse_mode='Markdown',
-                reply_markup=InlineKeyboardMarkup([[
-                    InlineKeyboardButton("Открыть гайд", web_app=WebAppInfo(url="https://andreev032.github.io/Travel-Bot/guides/how-to-travel-cheap/"))
-                ]])
-            )
-            return MAIN_MENU
+            return await go_home(update, context)
         elif arg == 'tour':
             return await show_tours_menu(update, context)
         else:
@@ -4302,8 +4293,6 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "🛫 Лаунджи · Несовместимые страны\n"
         "🎮 Игры · Викторина · Страна дня\n"
         "✅ Дневник путешественника · Чеклист\n\n"
-        "🤝 Официальные партнёры:\n"
-        "Aviasales · Tripster · Cherehapa · Airalo и другие\n\n"
         "Бот бесплатный целиком — без подписок и ограничений.\n\n"
         "Выбери раздел 👇",
         reply_markup=get_main_keyboard(),
@@ -4314,7 +4303,6 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def show_donate_screen(update: Update, context: ContextTypes.DEFAULT_TYPE):
     """Экран 🤍 Поддержать проект: бот бесплатный, донат по желанию."""
     user = update.effective_user
-    ref_code = get_or_create_referral_code(user.id)
 
     share_kb = InlineKeyboardMarkup([
         [InlineKeyboardButton("📣 Наш канал «Как местный»", url="https://t.me/like_a_local")],
@@ -4322,7 +4310,7 @@ async def show_donate_screen(update: Update, context: ContextTypes.DEFAULT_TYPE)
         [
         InlineKeyboardButton(
             "📲 Поделиться с другом",
-            switch_inline_query=f"🎒 {user.first_name} делится с тобой тревел-ботом «Как местный»\n\nТвой карманный помощник в путешествиях — визы, погода, билеты, страховки, путеводители, игры, рейтинг путешественников и многое другое. Всё в одном месте 🌍\nt.me/like_a_local_bot?start={ref_code}"
+            switch_inline_query=f"🎒 {user.first_name} делится ссылкой на бота «Как местный»\nhttps://t.me/like_a_local_bot"
         )
     ]])
 
@@ -4470,7 +4458,7 @@ async def main_menu_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     elif text == "🗺 Мои путешествия":
         await nav_reply(
         update, context,
-            "🗺 *Мои путешествия*\n\nЗдесь всё про твои поездки. Отмечай страны и регионы России, собирай достопримечательности, веди дневник, считай расстояния и общий счёт в компании. Статистика и место в рейтинге обновляются сами.\n\nОтсюда же путеводители, авторские туры и помощь с визой.",
+            "🗺 *Мои путешествия*\n\nЗдесь всё про твои поездки. Отмечай страны и регионы России, собирай достопримечательности, веди дневник, считай расстояния и общий счёт в компании. Статистика и место в рейтинге обновляются сами.\n\nЗдесь же — путеводители и авторские туры.",
             parse_mode="Markdown",
             reply_markup=get_folder_mytrips_kb(update.effective_user.id),
         )
@@ -4494,7 +4482,7 @@ async def main_menu_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
         # человек набрал название раздела руками — возвращаем папку
         await nav_reply(
         update, context,
-            "🗺 *Мои путешествия*\n\nЗдесь всё про твои поездки. Отмечай страны и регионы России, собирай достопримечательности, веди дневник, считай расстояния и общий счёт в компании. Статистика и место в рейтинге обновляются сами.\n\nОтсюда же путеводители, авторские туры и помощь с визой.",
+            "🗺 *Мои путешествия*\n\nЗдесь всё про твои поездки. Отмечай страны и регионы России, собирай достопримечательности, веди дневник, считай расстояния и общий счёт в компании. Статистика и место в рейтинге обновляются сами.\n\nЗдесь же — путеводители и авторские туры.",
             parse_mode="Markdown",
             reply_markup=get_folder_mytrips_kb(update.effective_user.id),
         )
@@ -4513,7 +4501,7 @@ async def main_menu_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     elif text == "✈️ Услуги":
         await nav_reply(
         update, context,
-            "✈️ *Услуги*\n\nЕсли нужна помощь человека, а не бота. Путеводители, авторские туры, оформление визы.",
+            "✈️ *Услуги*\n\nПутеводители и авторские туры.",
             parse_mode="Markdown",
             reply_markup=get_folder_services_kb(),
         )
@@ -4579,18 +4567,6 @@ async def main_menu_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
             reply_markup=ReplyKeyboardMarkup([["◀️ Назад", HOME_BTN]], resize_keyboard=True),
         )
         return MAIN_MENU
-    elif text == "🛃 Оформить визу":
-        await update.message.reply_text(
-            "🛃 *Оформить визу*\n\n"
-            "Помогаем с оформлением виз в любую страну мира 🌍\n"
-            "Опытный специалист подготовит документы и сопроводит весь процесс.",
-            parse_mode="Markdown",
-            reply_markup=InlineKeyboardMarkup([
-                [InlineKeyboardButton("✉️ Написать специалисту", url="https://t.me/Maksim1387")],
-            ]),
-        )
-        await nav_reply(update, context, "🏠 Главное меню:", reply_markup=get_main_keyboard())
-        return MAIN_MENU
     elif text == "✈️ Авторские туры":
         return await show_tours_menu(update, context)
     elif text == "🚢 Круизы":
@@ -4598,15 +4574,7 @@ async def main_menu_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     elif text == "🏛 Чудеса и наследие":
         return await show_wonders_menu(update, context)
     elif text == "🧳 Без турагента":
-        await update.message.reply_text(
-            "🧳 *Гайд: как путешествовать без турагента*\n\nНажми кнопку ниже 👇",
-            parse_mode='Markdown',
-            reply_markup=InlineKeyboardMarkup([[
-                InlineKeyboardButton("Открыть гайд", web_app=WebAppInfo(url="https://andreev032.github.io/Travel-Bot/guides/how-to-travel-cheap/"))
-            ]])
-        )
-        await nav_reply(update, context, "Выбери раздел 👇", reply_markup=ReplyKeyboardMarkup([["◀️ Назад", "🏠 Главное меню"]], resize_keyboard=True))
-        return MAIN_MENU
+        return await show_folder_knowledge(update, context)
     elif text == "🏫 Языковые школы":
         context.user_data["back_to_knowledge"] = True
         await update.message.reply_text(
@@ -4681,14 +4649,12 @@ async def main_menu_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     elif text == "🗑 Отвязать карту":
         return await detach_card_handler(update, context)
     elif text == "📲 Поделиться с другом":
-        user_id = update.effective_user.id
-        ref_code = get_or_create_referral_code(user_id)
         await update.message.reply_text(
             "Отправь другу — бот бесплатный для всех 🎒",
             reply_markup=InlineKeyboardMarkup([[
                 InlineKeyboardButton(
                     "📲 Поделиться с другом",
-                    switch_inline_query=f"🎒 {update.effective_user.first_name} делится с тобой тревел-ботом «Как местный»\n\nТвой карманный помощник в путешествиях — визы, погода, билеты, страховки, путеводители, игры, рейтинг путешественников и многое другое. Всё в одном месте 🌍\nt.me/like_a_local_bot?start={ref_code}"
+                    switch_inline_query=f"🎒 {update.effective_user.first_name} делится ссылкой на бота «Как местный»\nhttps://t.me/like_a_local_bot"
                 )
             ]])
         )
@@ -4702,7 +4668,6 @@ async def main_menu_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
         )
         return MAIN_MENU
     elif text == "🎁 Как получить бесплатный доступ":
-        ref_code = get_or_create_referral_code(update.message.from_user.id)
         await update.message.reply_text(
             "🎒 Позови друзей\n\n"
             "Бот бесплатный для всех — приглашать можно просто так.\n\n"
@@ -4711,7 +4676,7 @@ async def main_menu_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
             reply_markup=InlineKeyboardMarkup([[
                 InlineKeyboardButton(
                     "📲 Поделиться с другом",
-                    switch_inline_query=f"🎒 {update.effective_user.first_name} делится с тобой тревел-ботом «Как местный»\n\nТвой карманный помощник в путешествиях — визы, погода, билеты, страховки, путеводители, игры, рейтинг путешественников и многое другое. Всё в одном месте 🌍\nt.me/like_a_local_bot?start={ref_code}"
+                    switch_inline_query=f"🎒 {update.effective_user.first_name} делится ссылкой на бота «Как местный»\nhttps://t.me/like_a_local_bot"
                 )
             ]])
         )
@@ -4729,14 +4694,12 @@ async def main_menu_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
             ),
         )
         return MAIN_MENU
-    elif text == "🤝 Партнёры":
-        return await show_partners_menu(update, context)
     elif text == "🆘 Поддержка":
         return await show_support_menu(update, context)
     elif text == CHANNEL_BTN:
         inline_kb = InlineKeyboardMarkup([[InlineKeyboardButton("📢 Перейти в канал", url=CHANNEL_URL)]])
         await update.message.reply_text(
-            "Подписывайся на наш канал — там лайфхаки, маршруты и вдохновение для путешествий 🌍✈️",
+            "📢 Канал «Как местный» — маршруты и заметки о путешествиях.",
             reply_markup=inline_kb,
         )
         await nav_reply(update, context, "Главное меню:", reply_markup=get_main_keyboard())
@@ -5114,7 +5077,6 @@ _VISA_MAIN_KB = [
     ["📱 Электронная виза"],
     ["📋 Нужна виза"],
     ["💡 Полезная информация"],
-    ["🚧 Оформить визу"],
     ["◀️ Назад", HOME_BTN],
 ]
 
@@ -5132,22 +5094,6 @@ async def visa_menu_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = update.message.text
     if text == "◀️ Назад":
         return await show_folder_knowledge(update, context)
-    if text == "🚧 Оформить визу":
-        await update.message.reply_text(
-            "🛃 *Оформить визу*\n\n"
-            "Помогаем с оформлением виз в любую страну мира 🌍\n"
-            "Опытный специалист подготовит документы и сопроводит весь процесс.",
-            parse_mode="Markdown",
-            reply_markup=InlineKeyboardMarkup([
-                [InlineKeyboardButton("✉️ Написать специалисту", url="https://t.me/Maksim1387")],
-            ]),
-        )
-        await nav_reply(
-        update, context,
-            "🏠 Главное меню:",
-            reply_markup=ReplyKeyboardMarkup(_VISA_MAIN_KB, resize_keyboard=True),
-        )
-        return VISA_MENU
     if text in VISAS:
         content = VISAS[text]
         back_kb = ReplyKeyboardMarkup([["◀️ Назад", HOME_BTN]], resize_keyboard=True, one_time_keyboard=True)
@@ -5353,7 +5299,7 @@ CRUISE_DATA: dict[str, str] = {
     "• Базовый: каюта + питание в основных ресторанах\n"
     "• All Inclusive (у MSC, Norwegian, Virgin): +напитки, чаевые, Wi-Fi\n"
     "• Часто выгоднее взять пакет сразу: экономия $200–400 за круиз\n"
-    "• Norwegian: пакет Free at Sea — один из лучших\n\n"
+    "• Сравни состав пакета с тем, чем планируешь пользоваться\n\n"
     "━━━━━━━━━━━━━━━━━━\n"
     "🔍 *Скрытые расходы — о чём не предупреждают*\n"
     "• Чаевые: $16–20/ночь с человека — обычно добавляются автоматически\n"
@@ -6058,14 +6004,11 @@ _TOURS_KB = ReplyKeyboardMarkup(
 async def show_tours_menu(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(
         "✈️ *Авторские туры*\n\n"
-        "Я собираю небольшие группы для путешествий по самым интересным местам России и мира — без туристических толп, только настоящие впечатления.\n\n"
-        "🗓 *Ближайший тур: Дагестан*\n"
+        "Здесь можно оставить пожелания по маршруту и датам групповой поездки.\n\n"
+        "🗓 *Обсуждаемый маршрут — Дагестан*\n"
         "Весна / лето 2027 · 5 дней\n\n"
-        "💰 ~70 000 ₽ с человека\n"
-        "Всё включено: трансфер, проживание, питание, гиды, активности.\n"
-        "Не включено: авиабилеты и карманные расходы.\n\n"
-        "⚠️ Это проверка спроса — никаких обязательств и предоплаты. Тур состоится если будет достаточный отклик.\n\n"
-        "👇 Нажми кнопку «Хочу в тур» ниже — и я лично напишу тебе с подробностями о программе и датах.",
+        "Предварительный бюджет — около 70 000 ₽ на человека. В расчёт входят трансфер, проживание, питание, гиды и активности. Авиабилеты и личные расходы отдельно.\n\n"
+        "Идёт оценка спроса. Заявка не обязывает к участию, предоплаты нет.",
         parse_mode="Markdown",
         reply_markup=_TOURS_KB,
     )
@@ -6142,13 +6085,13 @@ _SHOP_KB = ReplyKeyboardMarkup(
 
 _SHOP_TEXT = (
     "🛒 Магазин «Как местный»\n\n"
-    "🚧 В разработке — скоро появится!\n\n"
-    "Здесь будут уникальные вещи для путешественников:\n"
+    "🚧 В разработке.\n\n"
+    "Тематика раздела:\n"
     "🎨 Работы художников и дизайнеров\n"
     "🧵 Изделия ручной работы\n"
     "🗺 Антиквариат и винтаж\n"
     "✈️ Всё в теме путешествий и культур мира\n\n"
-    "Готовы к сотрудничеству! 👇\n"
+    "Вопросы о сотрудничестве 👇\n"
 )
 
 
@@ -6163,10 +6106,8 @@ async def show_shop_menu(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def shop_menu_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     text = update.message.text
-    if text == HOME_BTN:
+    if text in (HOME_BTN, "◀️ Назад"):
         return await go_home(update, context)
-    if text == "◀️ Назад":
-        return await show_partners_menu(update, context)
     if text == "🤝 Сотрудничество":
         context.user_data["shop_type"] = "Сотрудничество: Магазин"
         await update.message.reply_text(
@@ -9112,7 +9053,7 @@ LOUNGE_DATA: dict[str, str] = {
     "• Standard: $99/год + $35 за визит\n"
     "• Standard Plus: $329/год — 10 бесплатных визитов\n"
     "• Prestige: $469/год — безлимит\n"
-    "Купить: prioritypass.com или через банк.\n\n"
+    "Условия доступа зависят от тарифа и банка.\n\n"
     "🐉 *DragonPass*\n"
     "Аналог Priority Pass, акцент на Азию и Россию.\n"
     "700+ лаунджей. Разовый визит от $25-35.\n"
@@ -9132,7 +9073,7 @@ LOUNGE_DATA: dict[str, str] = {
     "━━━━━━━━━━━━━━━━━━\n"
     "📱 *Приложения для поиска лаунджей*\n\n"
     "🔍 *LoungeBuddy* (iOS/Android)\n"
-    "Лучшее приложение. Показывает все лаунджи, фото, отзывы, часы работы и доступность по твоей карте. Покупка разового доступа прямо в приложении.\n\n"
+    "Показывает лаунджи, фото, отзывы, часы работы и доступность по твоей карте. Покупка разового доступа прямо в приложении.\n\n"
     "🔍 *Priority Pass App*\n"
     "Официальное приложение PP. Список лаунджей, проверка баланса визитов, цифровая карта PP.\n\n"
     "🔍 *Every Lounge*\n"
@@ -9934,450 +9875,6 @@ async def queue_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
     await update.message.reply_text(text)
 
 
-# ═══════════════════════════════════════════════════════════════
-#  🤝 ПАРТНЁРЫ
-# ═══════════════════════════════════════════════════════════════
-
-# Restore only after a new compensation offer and its disclosure are approved.
-_AIRHELP_ENABLED = False
-
-_PARTNERS_KB = ReplyKeyboardMarkup(
-    [
-        ["✈️ Авиабилеты Aviasales"],
-        ["🏨 Отели"],
-        ["🛡 Страховка Cherehapa"],
-        ["📱 eSIM"],
-        ["🧭 Экскурсии Tripster"],
-        ["🚢 Круизы Круиз.онлайн"],
-        ["🚖 Трансферы Kiwitaxi"],
-        *([["🆘 Компенсации AirHelp"]] if _AIRHELP_ENABLED else []),
-        ["🇬🇧 Школа английского Skyeng"],
-        [SHOP_BTN],
-        ["◀️ Назад", HOME_BTN],
-    ],
-    resize_keyboard=True,
-)
-
-_PARTNERS_NAV_KB = ReplyKeyboardMarkup(
-    [["◀️ Назад", HOME_BTN]],
-    resize_keyboard=True,
-)
-
-# TODO: отдельно проверить реферальную ссылку Skyeng без ERID и рекламную маркировку.
-_SKYENG_TEXT = (
-    "🇬🇧 *Skyeng — онлайн школа английского языка*\n\n"
-    "Skyeng — одна из крупнейших онлайн школ английского языка в России. "
-    "Основана в 2012 году, более 2 миллионов учеников прошли обучение.\n\n"
-    "*Как устроено:*\n"
-    "• Занятия один на один с преподавателем по видеосвязи\n"
-    "• Собственная платформа с интерактивными упражнениями\n"
-    "• Более 1000 преподавателей — носители языка и сертифицированные педагоги\n"
-    "• Уроки в удобное время — утром, днём или вечером\n"
-    "• Уровни от нуля до продвинутого\n\n"
-    "*Почему пригодится путешественнику:*\n"
-    "✈️ Объяснишься в аэропорту и отеле\n"
-    "🍽 Сделаешь заказ в ресторане без переводчика\n"
-    "🗺 Поймёшь указатели и навигацию\n"
-    "🤝 Познакомишься с местными жителями\n"
-    "💼 Откроет двери в международные направления\n\n"
-    "🎁 Специально для подписчиков «Как местный»"
-)
-
-_HOTELS_SUBMENU_KB = ReplyKeyboardMarkup(
-    [
-        ["🏨 Островок"],
-        ["🏨 Яндекс.Путешествия"],
-        ["◀️ Назад", HOME_BTN],
-    ],
-    resize_keyboard=True,
-)
-
-_ESIM_SUBMENU_KB = ReplyKeyboardMarkup(
-    [
-        ["📱 Airalo"],
-        ["📱 Yesim"],
-        ["📱 MobiMatter"],
-        ["◀️ Назад", HOME_BTN],
-    ],
-    resize_keyboard=True,
-)
-
-_OSTROVOK_TEXT = (
-    "🏨 *Островок — бронирование отелей по всему миру*\n\n"
-    "Островок — российский сервис бронирования отелей с поддержкой на русском языке "
-    "и оплатой российскими картами.\n\n"
-    "*Что умеет:*\n"
-    "• Более 2,5 млн отелей и апартаментов в 220 странах\n"
-    "• Оплата картами «Мир», Visa, Mastercard\n"
-    "• Бесплатная отмена на большинстве отелей\n"
-    "• Кэшбэк бонусами за каждое бронирование\n"
-    "• Поддержка 24/7 на русском языке\n\n"
-    "*Почему пригодится:*\n"
-    "🇷🇺 Работает с российскими картами\n"
-    "💬 Русскоязычная поддержка\n"
-    "💰 Часто цены ниже, чем у зарубежных аналогов"
-    "\n\nРеклама. ООО «Бронирование гостиниц». ИНН 7703389880"
-)
-
-_YANDEX_TRAVEL_TEXT = (
-    "🏨 *Яндекс.Путешествия — отели, билеты, туры*\n\n"
-    "Сервис от Яндекса: отели, авиабилеты, ж/д билеты и туры в одном месте.\n\n"
-    "*Что умеет:*\n"
-    "• Бронирование отелей по всему миру\n"
-    "• Авиа- и железнодорожные билеты\n"
-    "• Готовые туры и пакетные предложения\n"
-    "• Кэшбэк Яндекс Плюс баллами\n"
-    "• Оплата российскими картами\n\n"
-    "*Почему пригодится:*\n"
-    "🇷🇺 Полная поддержка российских карт\n"
-    "🎁 Кэшбэк баллами Плюса\n"
-    "📱 Удобное приложение и единый аккаунт"
-    "\n\nРеклама. ООО «Яндекс Вертикали». ИНН 7736207543"
-)
-
-_AIRALO_TEXT = (
-    "📱 *Airalo — eSIM для 200+ стран*\n\n"
-    "Airalo — крупнейший в мире маркетплейс eSIM. "
-    "Подключаешь интернет за рубежом без роуминга и поиска местных симкарт.\n\n"
-    "*Что умеет:*\n"
-    "• eSIM для 200+ стран и регионов\n"
-    "• Региональные пакеты (Европа, Азия, Америка)\n"
-    "• Глобальные тарифы для нескольких стран\n"
-    "• Активация по QR-коду за минуту\n"
-    "• Тарифы от $4,5\n\n"
-    "*Почему пригодится:*\n"
-    "🌍 Самый широкий выбор стран на рынке\n"
-    "⚡ Подключение до вылета — интернет уже по прилёту\n"
-    "💳 Оплата зарубежной картой или Apple/Google Pay\n\n"
-    "⚠️ Нужен телефон с поддержкой eSIM"
-    "\n\nРеклама. Airgsm Pte Ltd. ИНН 201836421Z"
-)
-
-_YESIM_TEXT = (
-    "📱 *Yesim — eSIM с безлимитом и звонками*\n\n"
-    "Yesim — eSIM-сервис с тарифами на безлимитный интернет и местные номера для звонков.\n\n"
-    "*Что умеет:*\n"
-    "• eSIM для 150+ стран\n"
-    "• Безлимитные тарифы по подписке\n"
-    "• Локальные номера телефонов в 80+ странах\n"
-    "• Сохранение остатка трафика\n"
-    "• Подключение за минуту через приложение\n\n"
-    "*Почему пригодится:*\n"
-    "♾ Безлимит — не считаешь гигабайты\n"
-    "📞 Местный номер для звонков и регистраций\n"
-    "🌍 Один тариф на несколько стран\n\n"
-    "⚠️ Нужен телефон с поддержкой eSIM"
-    "\n\nРеклама. Genesis Group AG. ИНН CHE-135.623.633 MWST"
-)
-
-_MOBIMATTER_TEXT = (
-    "📱 *eSIM для путешественников — MobiMatter*\n\n"
-    "Интернет за рубежом без роуминга и дорогих симкарт.\n"
-    "Просто купи eSIM онлайн и подключись по прилёту!\n\n"
-    "*🌍 Что такое MobiMatter:*\n"
-    "• eSIM для 200+ стран мира\n"
-    "• Моментальная активация — без похода в магазин\n"
-    "• Работает на iPhone и Android с поддержкой eSIM\n"
-    "• Тарифы от $2 — платишь только за нужные дни\n"
-    "• Глобальные пакеты для тех, кто едет в несколько стран\n\n"
-    "*✅ Почему удобно:*\n"
-    "• Не нужно менять физическую симкарту\n"
-    "• Покупаешь до отъезда прямо с телефона\n"
-    "• Остаток интернета не сгорает сразу\n"
-    "• Есть роуминг-тарифы для Азии, Европы, Америки\n\n"
-    "*💰 Бонус по реферальному коду:*\n"
-    "Используй ссылку ниже — получишь скидку на первую покупку!\n\n"
-    "⚠️ Для оплаты потребуется зарубежная карта (Visa/Mastercard) или карта банка Казахстана, Армении, Грузии\n"
-    "⚠️ Перед покупкой убедись, что твой телефон поддерживает eSIM"
-)
-
-_AVIASALES_TEXT = (
-    "✈️ *Aviasales — поиск дешёвых авиабилетов*\n\n"
-    "Aviasales — крупнейший в России поисковик авиабилетов. "
-    "Сравнивает цены сотен авиакомпаний и агентств за один запрос.\n\n"
-    "*Что умеет:*\n"
-    "• Поиск по всем авиакомпаниям мира\n"
-    "• Календарь низких цен — сразу видно, когда лететь дешевле\n"
-    "• Подписка на снижение цены по маршруту\n"
-    "• Стыковочные перелёты со скрытыми скидками\n"
-    "• Поиск из ближайших городов\n\n"
-    "*Почему пригодится:*\n"
-    "💰 Экономия до 30% на билетах\n"
-    "📅 Гибкие даты — найдёшь лучшую цену в месяце\n"
-    "🌍 Покрытие 200+ стран мира"
-    "\n\nРеклама. Go Travel Un Limited. ИНН 9909520797"
-)
-
-_CHEREHAPA_TEXT = (
-    "🛡 *Cherehapa — страховка для путешественников*\n\n"
-    "Cherehapa — крупнейший в России агрегатор туристических страховок. "
-    "Сравнивает полисы 20+ страховых компаний.\n\n"
-    "*Что умеет:*\n"
-    "• Страховки для визы (Шенген, США, Великобритания и др.)\n"
-    "• Покрытие медицинских расходов до 100 000 €\n"
-    "• Страхование от невыезда, потери багажа, спорта\n"
-    "• Оформление онлайн за 5 минут\n"
-    "• Полис приходит на email сразу после оплаты\n\n"
-    "*Почему пригодится:*\n"
-    "🏥 Покрытие COVID-19 и экстренной помощи\n"
-    "📄 Принимается всеми консульствами\n"
-    "💰 Сравнение цен — найдёшь дешевле, чем у страховой напрямую"
-    "\n\nРеклама. ООО «Лаборатория Страхования Черехапа». ИНН 7731337242"
-)
-
-_TRIPSTER_TEXT = (
-    "🧭 *Tripster — экскурсии от местных гидов*\n\n"
-    "Tripster — сервис авторских экскурсий по всему миру. "
-    "Гиды — местные жители, которые показывают город изнутри.\n\n"
-    "*Что умеет:*\n"
-    "• 60 000+ экскурсий в 800+ городах мира\n"
-    "• Индивидуальные и групповые форматы\n"
-    "• Пешие, автомобильные, гастрономические туры\n"
-    "• Реальные отзывы путешественников\n"
-    "• Бесплатная отмена за 24 часа\n\n"
-    "*Почему пригодится:*\n"
-    "🗣 Гиды на русском языке\n"
-    "🏛 Узнаешь то, чего нет в путеводителях\n"
-    "💰 Цены ниже, чем у туроператоров на месте"
-    "\n\nРеклама. TRIPSGO PORTAL L.L.C. ИНН 9909760608"
-)
-
-_KRUIZ_ONLINE_TEXT = (
-    "🚢 *Круиз.онлайн — морские и речные круизы*\n\n"
-    "Круиз.онлайн — российский сервис подбора и бронирования круизов "
-    "по всему миру.\n\n"
-    "*Что умеет:*\n"
-    "• Морские круизы по Средиземке, Карибам, Азии\n"
-    "• Речные круизы по России и Европе\n"
-    "• Все ведущие круизные компании в одном поиске\n"
-    "• Подбор по бюджету, длительности, маршруту\n"
-    "• Оплата российскими картами и в рассрочку\n\n"
-    "*Почему пригодится:*\n"
-    "🛳 Сравнение цен крупнейших круизных линий\n"
-    "🇷🇺 Поддержка на русском и помощь с визами\n"
-    "💰 Спецпредложения и раннее бронирование"
-    "\n\nРеклама. ООО «Круиз.онлайн». ИНН 6315008371"
-)
-
-_KIWITAXI_TEXT = (
-    "🚖 *Kiwitaxi — трансферы из аэропорта*\n\n"
-    "Kiwitaxi — международный сервис заказа трансферов. "
-    "Водитель встречает с табличкой в зоне прилёта.\n\n"
-    "*Что умеет:*\n"
-    "• Трансферы в 100+ странах мира\n"
-    "• Фиксированная цена — без сюрпризов в пути\n"
-    "• Встреча с табличкой в аэропорту\n"
-    "• Авто на любой бюджет — от эконома до минивэна\n"
-    "• Бесплатная отмена за 24 часа\n\n"
-    "*Почему пригодится:*\n"
-    "💳 Оплата российскими картами\n"
-    "🚗 Не торгуешься с местными таксистами\n"
-    "👨‍👩‍👧 Большие авто для семьи и багажа"
-    "\n\nРеклама. IT Travel LP. ИНН SL024264"
-)
-
-_AIRHELP_TEXT = (
-    "🆘 *AirHelp — компенсации за задержки рейсов*\n\n"
-    "AirHelp помогает получить компенсацию от авиакомпаний за задержки, "
-    "отмены и овербукинг. По европейскому регламенту EC 261 — до 600 €.\n\n"
-    "*Что умеет:*\n"
-    "• Компенсации за задержку от 3 часов\n"
-    "• Возврат за отменённые рейсы\n"
-    "• Компенсация при овербукинге\n"
-    "• Юристы AirHelp ведут дело за тебя\n"
-    "• Платишь только если получили компенсацию\n\n"
-    "*Почему пригодится:*\n"
-    "💰 До 600 € за один рейс\n"
-    "📋 Не нужно самому общаться с авиакомпанией\n"
-    "⏳ Можно подать за рейсы за последние 3 года"
-)
-
-
-async def show_partners_menu(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    """Показывает меню раздела Партнёры."""
-    context.user_data.pop("partners_sub", None)
-    await update.effective_message.reply_text(
-        "🤝 Партнёры\n\n"
-        "🎒 Как местный — официальный партнёр ведущих travel-сервисов:\n"
-        "Aviasales • Tripster • Cherehapa • Airalo и другие топовые сервисы\n\n"
-        "Выбери категорию 👇",
-        parse_mode="Markdown",
-        reply_markup=_PARTNERS_KB,
-    )
-    return PARTNERS_MENU
-
-
-async def show_hotels_submenu(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    """Уровень 1: подменю отелей."""
-    context.user_data["partners_sub"] = "hotels"
-    await update.message.reply_text(
-        "Выбери сервис:",
-        reply_markup=_HOTELS_SUBMENU_KB,
-    )
-    return PARTNERS_MENU
-
-
-async def show_esim_submenu(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    """Уровень 1: подменю eSIM."""
-    context.user_data["partners_sub"] = "esim"
-    await update.message.reply_text(
-        "Выбери провайдера:",
-        reply_markup=_ESIM_SUBMENU_KB,
-    )
-    return PARTNERS_MENU
-
-
-async def _send_partner(update, body, inline_kb):
-    """Отправляет описание партнёра и переключает клавиатуру на ◀️ Назад / 🏠."""
-    await update.message.reply_text(
-        body,
-        parse_mode="Markdown",
-        reply_markup=inline_kb,
-        disable_web_page_preview=True,
-    )
-    await update.message.reply_text(" ", reply_markup=_PARTNERS_NAV_KB)
-
-
-async def partners_menu_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    """Обрабатывает нажатия в меню Партнёры."""
-    text = update.message.text
-    sub = context.user_data.get("partners_sub")
-    if text == HOME_BTN:
-        context.user_data.pop("partners_sub", None)
-        return await go_home(update, context)
-    if text == "◀️ Назад":
-        if sub == "hotel_detail":
-            return await show_hotels_submenu(update, context)
-        if sub == "esim_detail":
-            return await show_esim_submenu(update, context)
-        if sub in ("hotels", "esim"):
-            return await show_partners_menu(update, context)
-        context.user_data.pop("partners_sub", None)
-        return await go_home(update, context)
-    if text == "🏨 Отели":
-        return await show_hotels_submenu(update, context)
-    if text == "📱 eSIM":
-        return await show_esim_submenu(update, context)
-    if text == "🏨 Островок":
-        context.user_data["partners_sub"] = "hotel_detail"
-        inline_kb = InlineKeyboardMarkup([[
-            InlineKeyboardButton(
-                "🏨 Перейти на Островок",
-                url="https://ostrovok.tpo.mx/5B08penK?erid=2VtzqvoBC4X",
-            )
-        ]])
-        await _send_partner(update, _OSTROVOK_TEXT, inline_kb)
-        return PARTNERS_MENU
-    if text == "🏨 Яндекс.Путешествия":
-        context.user_data["partners_sub"] = "hotel_detail"
-        inline_kb = InlineKeyboardMarkup([[
-            InlineKeyboardButton(
-                "🏨 Перейти на Яндекс.Путешествия",
-                url="https://yandex.tpo.mx/hii5NrSg?erid=2VtzqvkDDVq",
-            )
-        ]])
-        await _send_partner(update, _YANDEX_TRAVEL_TEXT, inline_kb)
-        return PARTNERS_MENU
-    if text == "📱 Airalo":
-        context.user_data["partners_sub"] = "esim_detail"
-        inline_kb = InlineKeyboardMarkup([[
-            InlineKeyboardButton(
-                "📱 Купить eSIM на Airalo",
-                url="https://airalo.tpo.mx/EKWKWXew?erid=2Vtzquyjb3V",
-            )
-        ]])
-        await _send_partner(update, _AIRALO_TEXT, inline_kb)
-        return PARTNERS_MENU
-    if text == "📱 Yesim":
-        context.user_data["partners_sub"] = "esim_detail"
-        inline_kb = InlineKeyboardMarkup([[
-            InlineKeyboardButton(
-                "📱 Купить eSIM на Yesim",
-                url="https://yesim.tpo.mx/szdh9j5t?erid=2VtzquuHdCT",
-            )
-        ]])
-        await _send_partner(update, _YESIM_TEXT, inline_kb)
-        return PARTNERS_MENU
-    if text == "📱 MobiMatter":
-        context.user_data["partners_sub"] = "esim_detail"
-        inline_kb = InlineKeyboardMarkup([[
-            InlineKeyboardButton(
-                "📱 Купить eSIM на MobiMatter",
-                url="https://mobimatter.com?referrerId=AK09022081",
-            )
-        ]])
-        await _send_partner(update, _MOBIMATTER_TEXT, inline_kb)
-        return PARTNERS_MENU
-    if text == "🇬🇧 Школа английского Skyeng":
-        inline_kb = InlineKeyboardMarkup([[
-            InlineKeyboardButton(
-                "🎁 Получить бонус",
-                url="https://skyeng.ru/referral/?source_type=referral"
-                    "&utm_source=referral&inviterHash=4d5449314d54597a4e44553d",
-            )
-        ]])
-        await _send_partner(update, _SKYENG_TEXT, inline_kb)
-        return PARTNERS_MENU
-    if text == "✈️ Авиабилеты Aviasales":
-        inline_kb = InlineKeyboardMarkup([[
-            InlineKeyboardButton(
-                "✈️ Найти билеты на Aviasales",
-                url="https://aviasales.tpo.mx/wTdit1kz?erid=2VtzqvG3T9H",
-            )
-        ]])
-        await _send_partner(update, _AVIASALES_TEXT, inline_kb)
-        return PARTNERS_MENU
-    if text == "🛡 Страховка Cherehapa":
-        inline_kb = InlineKeyboardMarkup([[
-            InlineKeyboardButton(
-                "🛡 Оформить страховку",
-                url="https://cherehapa.tpo.mx/ZCrxozGJ?erid=2VtzqvLVQzK",
-            )
-        ]])
-        await _send_partner(update, _CHEREHAPA_TEXT, inline_kb)
-        return PARTNERS_MENU
-    if text == "🧭 Экскурсии Tripster":
-        inline_kb = InlineKeyboardMarkup([[
-            InlineKeyboardButton(
-                "🧭 Найти экскурсию на Tripster",
-                url="https://tripster.tpo.mx/nHIiK9Mc?erid=2VtzqvMyQGf",
-            )
-        ]])
-        await _send_partner(update, _TRIPSTER_TEXT, inline_kb)
-        return PARTNERS_MENU
-    if text == "🚢 Круизы Круиз.онлайн":
-        inline_kb = InlineKeyboardMarkup([[
-            InlineKeyboardButton(
-                "🚢 Подобрать круиз",
-                url="https://kruiz-online.tpo.mx/cvDu5mj4?erid=2VtzqvijEDV",
-            )
-        ]])
-        await _send_partner(update, _KRUIZ_ONLINE_TEXT, inline_kb)
-        return PARTNERS_MENU
-    if text == "🚖 Трансферы Kiwitaxi":
-        inline_kb = InlineKeyboardMarkup([[
-            InlineKeyboardButton(
-                "🚖 Заказать трансфер",
-                url="https://kiwitaxi.tpo.mx/rpqCGHQ5?erid=2VtzquvmcUo",
-            )
-        ]])
-        await _send_partner(update, _KIWITAXI_TEXT, inline_kb)
-        return PARTNERS_MENU
-    if _AIRHELP_ENABLED and text == "🆘 Компенсации AirHelp":
-        inline_kb = InlineKeyboardMarkup([[
-            InlineKeyboardButton(
-                "🆘 Получить компенсацию",
-                url="https://airhelp.tpo.mx/OreO2QvC",
-            )
-        ]])
-        await _send_partner(update, _AIRHELP_TEXT, inline_kb)
-        return PARTNERS_MENU
-    if text == SHOP_BTN:
-        return await show_shop_menu(update, context)
-    # Неизвестная кнопка — вернуть меню
-    return await show_partners_menu(update, context)
-
-
 async def stats_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     """Статистика пользователей — только для администратора."""
     if update.effective_user.id != ADMIN_ID:
@@ -10766,7 +10263,7 @@ async def show_folder_mytrips(update: Update, context: ContextTypes.DEFAULT_TYPE
     context.user_data.clear()
     await nav_reply(
         update, context,
-        "🗺 *Мои путешествия*\n\nЗдесь всё про твои поездки. Отмечай страны и регионы России, собирай достопримечательности, веди дневник, считай расстояния и общий счёт в компании. Статистика и место в рейтинге обновляются сами.\n\nОтсюда же путеводители, авторские туры и помощь с визой.",
+        "🗺 *Мои путешествия*\n\nЗдесь всё про твои поездки. Отмечай страны и регионы России, собирай достопримечательности, веди дневник, считай расстояния и общий счёт в компании. Статистика и место в рейтинге обновляются сами.\n\nЗдесь же — путеводители и авторские туры.",
         parse_mode="Markdown",
         reply_markup=get_folder_mytrips_kb(update.effective_user.id),
     )
@@ -10899,7 +10396,6 @@ async def onboarding_callback(update, context):
         "mytrips": show_folder_mytrips,
         "country_day": country_of_day_start,
         "games": show_games_menu,
-        "partners": show_partners_menu,
         "feedback": show_support_menu,
         "donate": show_donate_screen,
         "back:destiny": show_folder_planning,
@@ -10985,6 +10481,8 @@ def main():
             CommandHandler("start", start),
             CommandHandler("menu", menu_command),
             CommandHandler("help", help_command),
+            # Telegram may retain an old reply keyboard after a bot restart.
+            MessageHandler(filters.Regex(r"^(?:🤝 Партнёры|🧳 Без турагента|[🚧🛃] Оформить визу)$"), main_menu_handler),
             CallbackQueryHandler(onboarding_callback, pattern=r"^intro:"),
             CallbackQueryHandler(onb_mytrips_cb,  pattern=r"^onb_mytrips$"),
             CallbackQueryHandler(onb_feedback_cb, pattern=r"^onb_feedback$"),
@@ -11120,10 +10618,6 @@ def main():
             UNESCO_REGION: [
                 home,
                 MessageHandler(filters.TEXT & ~filters.COMMAND, unesco_region_handler),
-            ],
-            PARTNERS_MENU: [
-                home,
-                MessageHandler(filters.TEXT & ~filters.COMMAND, partners_menu_handler),
             ],
             TOURS_MENU: [
                 home,

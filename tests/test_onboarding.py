@@ -26,9 +26,36 @@ class ScheduleTests(unittest.TestCase):
             ("start_tip", "01-01 00:58"), ("checklist", "01-01 11:00"),
             ("tools", "01-01 11:10"), ("countries", "01-02 11:00"),
             ("mytrips", "01-02 11:10"), ("country_day", "01-03 11:00"),
-            ("games", "01-03 11:10"), ("partners", "01-04 11:00"),
+            ("games", "01-03 11:10"),
             ("feedback", "01-06 11:00"), ("donate", "01-09 11:00"),
         ])
+
+    def test_retired_step_does_not_shift_existing_queue(self):
+        self.assertNotIn(-38510, onboarding.PENDING_STEPS)
+        self.assertEqual(onboarding.PENDING_STEPS[-38511].key, "feedback")
+        self.assertEqual(onboarding.PENDING_STEPS[-38512].key, "donate")
+        self.assertEqual(list(onboarding.PENDING_STEPS.values()), list(onboarding.STEPS))
+
+    def test_menu_layout(self):
+        main = [[b.text for b in row] for row in bot.get_main_keyboard().keyboard]
+        self.assertEqual(main, [
+            ["🧭 Планирование", "🛠 Инструменты"],
+            ["🗺 Мои путешествия", "🆘 Поддержка"],
+            ["🎮 Игры", "📢 Наш канал"],
+            ["👤 О проекте", "🤍 Поддержать проект"],
+        ])
+        knowledge = [[b.text for b in row] for row in bot.get_folder_knowledge_kb().keyboard]
+        self.assertEqual([len(row) for row in knowledge], [2, 2, 2, 2, 1, 2])
+        self.assertEqual(knowledge[-2:], [["💉 Прививки и малярия"], ["◀️ Назад", bot.HOME_BTN]])
+
+    def test_visa_info_preserved_without_service_offer(self):
+        self.assertEqual(bot._VISA_MAIN_KB, [
+            ["✅ Без визы"], ["📱 Электронная виза"], ["📋 Нужна виза"],
+            ["💡 Полезная информация"], ["◀️ Назад", bot.HOME_BTN],
+        ])
+        self.assertEqual({row[0] for row in bot._VISA_MAIN_KB[:-1]}, set(bot.VISAS))
+        for kb in (bot.get_folder_mytrips_kb(), bot.get_folder_services_kb()):
+            self.assertFalse(any("Оформить визу" in b.text for row in kb.keyboard for b in row))
 
     def test_keyboard_layout_and_social_links(self):
         for step in onboarding.STEPS:
@@ -60,7 +87,7 @@ class NavigationTests(unittest.IsolatedAsyncioTestCase):
             "start_tip": bot.MAIN_MENU, "checklist": bot.MAIN_MENU,
             "tools": bot.MAIN_MENU, "countries": bot.MAIN_MENU,
             "mytrips": bot.MAIN_MENU, "country_day": bot.COUNTRY_OF_DAY,
-            "games": bot.GAMES_MENU, "partners": bot.PARTNERS_MENU,
+            "games": bot.GAMES_MENU, "partners": bot.MAIN_MENU,
             "feedback": bot.SUPPORT_MENU, "donate": bot.MAIN_MENU,
         }
         with patch.object(bot, "get_country_snapshot", return_value=(0, ["Италия"])), \
@@ -89,7 +116,7 @@ class NavigationTests(unittest.IsolatedAsyncioTestCase):
                                 self.assertEqual(button.text, "✅ Чеклист")
                                 self.assertEqual(button.web_app.url, bot.CHECKLIST_URL)
 
-    async def test_start_preserves_guide_deep_link(self):
+    async def test_retired_guide_deep_link_returns_main_menu(self):
         update = update_for_callback("intro:home")
         update.message = update.effective_message
         context = SimpleNamespace(
@@ -105,7 +132,23 @@ class NavigationTests(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(record.await_args.kwargs["enroll_onboarding"])
         self.assertEqual(context.user_data, {})
         keyboard = update.message.reply_text.call_args.kwargs["reply_markup"]
-        self.assertTrue(keyboard.inline_keyboard[0][0].web_app.url.endswith("/how-to-travel-cheap/"))
+        self.assertEqual(keyboard, bot.get_main_keyboard())
+
+    async def test_retired_buttons_and_vaccines(self):
+        for text, expected, keyboard in (
+            ("🤝 Партнёры", bot.MAIN_MENU, bot.get_main_keyboard()),
+            ("✈️ Авиабилеты Aviasales", bot.MAIN_MENU, bot.get_main_keyboard()),
+            ("🧳 Без турагента", bot.MAIN_MENU, bot.get_folder_knowledge_kb()),
+            ("💉 Прививки и малярия", bot.VACCINE_MENU, bot._vaccine_menu_kb()),
+        ):
+            with self.subTest(text=text):
+                update = update_for_callback("intro:home")
+                update.message = update.effective_message
+                update.message.text = text
+                context = SimpleNamespace(user_data={}, chat_data={})
+                self.assertEqual(await bot.main_menu_handler(update, context), expected)
+                update.message.reply_text.assert_awaited_once()
+                self.assertEqual(update.message.reply_text.call_args.kwargs["reply_markup"], keyboard)
 
     async def test_legacy_callbacks_still_answer(self):
         context = SimpleNamespace(bot=SimpleNamespace(send_message=AsyncMock()))
@@ -166,7 +209,11 @@ class PostgresTests(unittest.TestCase):
         steps = {step.key: day for day, step in onboarding.PENDING_STEPS.items()}
         with closing(self.connect()) as conn, conn, conn.cursor() as cur:
             cur.execute("SELECT user_id, count(*) FROM onboarding_messages WHERE day < 0 GROUP BY user_id")
-            self.assertEqual(cur.fetchall(), [(4, 12)])
+            self.assertEqual(cur.fetchall(), [(4, 11)])
+            # A row scheduled before the change must never trigger another message.
+            cur.execute("""
+                INSERT INTO onboarding_messages VALUES (4, -38510, now() AT TIME ZONE 'UTC')
+            """)
             cur.execute("""
                 UPDATE onboarding_messages SET sent_at = (now() AT TIME ZONE 'UTC') - INTERVAL '1 minute'
                 WHERE day IN (%s, %s)
